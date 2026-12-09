@@ -28,16 +28,48 @@ adb devices
 ```bash
 cd arcane-dungeon
 
-# Esegui test unitari, build debug e build release (R8 enabled)
-./gradlew testDebugUnitTest assembleDebug assembleRelease --offline
+# Build e test (modalità online predefinita, R8 abilitato su release)
+./gradlew testDebugUnitTest assembleDebug assembleRelease
 
-# Installa direttamente su Pixel Watch 4 connesso via ADB
-# (Nota: per installRelease assicurati di avere configurato una signingConfig release
-# oppure usa installDebug per test rapidi senza keystore di firma)
-./gradlew installRelease --offline
+# Modalità offline (esclude lintVitalRelease se lint-gradle non è nella cache locale)
+./gradlew testDebugUnitTest assembleDebug assembleRelease -x lintVitalRelease --offline
 ```
 
-> **Nota sulla firma APK / Release Signing Note:** senza una `signingConfig` release in `app/build.gradle.kts`, `assembleRelease` genera `app/build/outputs/apk/release/app-release-unsigned.apk`. Per installare una build release su orologio reale con `./gradlew installRelease`, aggiungi una keystore di firma o usa `./gradlew installDebug --offline`.
+#### Firma APK e installazione su Pixel Watch 4 / Release Signing & Install
+`app/build.gradle.kts` non include una `signingConfig` release predefinita: un APK release non firmato (`app-release-unsigned.apk`) non può essere installato via ADB. Prima di eseguire `./gradlew installRelease`, scegli una delle seguenti opzioni:
+
+1. **Keystore locale (consigliato per build release permanenti)**: genera una keystore con `keytool -genkey -v -keystore release.keystore -alias arcane -keyalg RSA -keysize 2048 -validity 10000` (non committare il file `.keystore`) e configura `signingConfigs` in `app/build.gradle.kts`:
+   ```kotlin
+   signingConfigs {
+       create("release") {
+           storeFile = file(System.getenv("KEYSTORE_PATH") ?: "release.keystore")
+           storePassword = System.getenv("KEYSTORE_PASSWORD")
+           keyAlias = System.getenv("KEY_ALIAS")
+           keyPassword = System.getenv("KEY_PASSWORD")
+       }
+   }
+   buildTypes {
+       release {
+           signingConfig = signingConfigs.getByName("release")
+           ...
+       }
+   }
+   ```
+2. **Firma debug temporanea per sideloading ADB personale**: in `app/build.gradle.kts`, dentro `buildTypes { release { ... } }`, imposta temporaneamente `signingConfig = signingConfigs.getByName("debug")`.
+
+Una volta configurata la firma in `app/build.gradle.kts`, installa la build release su Pixel Watch 4 connesso via ADB:
+```bash
+./gradlew installRelease
+# Oppure offline (se lint-gradle non è in cache):
+./gradlew installRelease -x lintVitalRelease --offline
+```
+
+Per test rapidi senza modificare `app/build.gradle.kts`, puoi installare direttamente la build debug (già firmata con la debug keystore locale):
+```bash
+./gradlew installDebug
+# Oppure offline:
+./gradlew installDebug --offline
+```
 
 ---
 
