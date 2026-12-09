@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Arcane Dungeon</string>
+    <string name="tile_label">Arcane Dungeon</string>
+    <string name="tile_description">Leader attivo, piano raggiunto e avvio rapido della spedizione.</string>
 </resources>
