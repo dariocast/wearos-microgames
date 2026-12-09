@@ -123,6 +123,12 @@ def audit_project(project_root: Path) -> list[str]:
                 if rgba.getpixel((0, 0))[3] != 0:
                     errors.append(f"{rd}: corner (0, 0) must be transparent on round icon")
 
+    for placeholder in (
+        *sorted((res_dir / "mipmap-anydpi-v26").glob("ic_launcher*.xml")),
+        *sorted((res_dir / "drawable").glob("ic_launcher*.xml")),
+    ):
+        errors.append(f"Leftover launcher placeholder resource found: {placeholder}")
+
     return errors
 
 
