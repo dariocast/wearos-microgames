@@ -18,10 +18,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -42,9 +41,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
+import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.CompactButton
+import androidx.wear.compose.material3.ListHeader
+import androidx.wear.compose.material3.ScreenScaffold
+import androidx.wear.compose.material3.ScrollIndicator
 import androidx.wear.compose.material3.Text
 import com.wearos.arcanedungeon.data.SpriteRepository
 import com.wearos.arcanedungeon.domain.GameBalance
@@ -124,6 +128,34 @@ fun BattleScreen(
         }
     }
 
+    if (showPartyOverlay || run.needsForcedSwitch) {
+        PartyBattleOverlay(
+            run = run,
+            save = save,
+            catalogMap = catalogMap,
+            spriteRepository = spriteRepository,
+            onSwitch = { idx ->
+                onBattleAction(BattleAction.Switch(idx))
+                showPartyOverlay = false
+            },
+            onUseElixir = { idx ->
+                onBattleAction(BattleAction.UseElixir(idx))
+                showPartyOverlay = false
+            },
+            onRetreat = {
+                showPartyOverlay = false
+                onRetreat()
+            },
+            onDismiss = {
+                if (!run.needsForcedSwitch) {
+                    showPartyOverlay = false
+                }
+            },
+            modifier = modifier,
+        )
+        return
+    }
+
     val playerOwned = save.owned[activeMember.characterId]
     val playerRank = playerOwned?.let { AscensionRules.rankForLevel(AscensionRules.levelForXp(it.xp)) }
         ?: AscensionRank.NOVICE
@@ -177,18 +209,22 @@ fun BattleScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = 8.dp, bottom = 4.dp),
+                .padding(top = 12.dp, bottom = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            // 1. Enemy HUD + Sprite (Top chord)
+            // 1. Enemy HUD + Sprite (Top chord inset for circular bezel safety)
             Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp),
+                    .padding(horizontal = 38.dp)
+                    .widthIn(max = 136.dp)
+                    .fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.Center,
                 ) {
@@ -199,7 +235,7 @@ fun BattleScreen(
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                     )
-                    Spacer(modifier = Modifier.width(4.dp))
+                    Spacer(modifier = Modifier.width(3.dp))
                     PixelIcon(
                         bitmap = spriteRepository.getIconBitmap(
                             iconFileName = schoolIconFileName(enemyDef.school),
@@ -216,6 +252,7 @@ fun BattleScreen(
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
                     )
                 }
 
@@ -224,7 +261,7 @@ fun BattleScreen(
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(3.dp),
                 ) {
                     HpBar(
                         current = run.enemy.currentHp,
@@ -407,33 +444,6 @@ fun BattleScreen(
                 onConfirmIndex = confirmIndex,
                 iconProvider = { fileName ->
                     spriteRepository.getIconBitmap(fileName, ArcaneColors.GoldAccent)
-                },
-            )
-        }
-
-        // 5. Compact Squadra / Cura Overlay (or automatic Forced Switch)
-        if (showPartyOverlay || run.needsForcedSwitch) {
-            PartyBattleOverlay(
-                run = run,
-                save = save,
-                catalogMap = catalogMap,
-                spriteRepository = spriteRepository,
-                onSwitch = { idx ->
-                    onBattleAction(BattleAction.Switch(idx))
-                    showPartyOverlay = false
-                },
-                onUseElixir = { idx ->
-                    onBattleAction(BattleAction.UseElixir(idx))
-                    showPartyOverlay = false
-                },
-                onRetreat = {
-                    showPartyOverlay = false
-                    onRetreat()
-                },
-                onDismiss = {
-                    if (!run.needsForcedSwitch) {
-                        showPartyOverlay = false
-                    }
                 },
             )
         }
@@ -669,181 +679,200 @@ private fun PartyBattleOverlay(
     onUseElixir: (Int) -> Unit,
     onRetreat: () -> Unit,
     onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     var confirmRetreat by remember { mutableStateOf(false) }
+    val listState = rememberScalingLazyListState()
 
-    Column(
-        modifier = Modifier
+    ScreenScaffold(
+        scrollState = listState,
+        modifier = modifier
             .fillMaxSize()
-            .background(ArcaneColors.OledBlack.copy(alpha = 0.96f))
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 18.dp, vertical = 14.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            .background(ArcaneColors.OledBlack),
+        scrollIndicator = { ScrollIndicator(state = listState) },
+    ) { contentPadding ->
+        ScalingLazyColumn(
+            state = listState,
+            contentPadding = contentPadding,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.fillMaxSize(),
         ) {
-            Text(
-                text = if (run.needsForcedSwitch) "SCEGLI SOSTITUTO" else "SQUADRA / CURA",
-                color = if (run.needsForcedSwitch) ArcaneColors.DangerRed else ArcaneColors.GoldAccent,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
-            )
-            PixelIcon(
-                bitmap = spriteRepository.getIconBitmap("icon_elixir.png", ArcaneColors.Nature),
-                contentDescription = "Elisir",
-                modifier = Modifier.size(12.dp),
-            )
-            Text(
-                text = "${run.elixirs}",
-                color = ArcaneColors.Nature,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold,
-            )
-        }
-
-        run.team.forEachIndexed { index, member ->
-            val def = catalogMap[member.characterId] ?: return@forEachIndexed
-            val isActive = index == run.activeIndex
-            val isAlive = member.currentHp > 0
-            val owned = save.owned[member.characterId]
-            val rank = owned?.let { AscensionRules.rankForLevel(AscensionRules.levelForXp(it.xp)) }
-                ?: AscensionRank.NOVICE
-            val canSwitch = isAlive && !isActive
-            val canElixir = isAlive && member.currentHp < member.maxHp && run.elixirs > 0 && !run.needsForcedSwitch
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(ArcaneColors.SurfaceDark, RoundedCornerShape(10.dp))
-                    .border(
-                        width = 1.dp,
-                        color = when {
-                            isActive -> ArcaneColors.GoldAccent
-                            isAlive -> ArcaneColors.BorderSubtle
-                            else -> ArcaneColors.DangerRed.copy(alpha = 0.45f)
-                        },
-                        shape = RoundedCornerShape(10.dp),
-                    )
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    PixelSprite(
-                        bitmap = spriteRepository.getCharacterBitmap(def.spriteBase, rank, def.school),
-                        rank = rank,
-                        school = def.school,
-                        modifier = Modifier.size(24.dp),
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Column(modifier = Modifier.weight(1f)) {
+            item(key = "header") {
+                ListHeader {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
                         Text(
-                            text = def.name,
-                            color = if (isAlive) ArcaneColors.TextPrimary else ArcaneColors.TextMuted,
+                            text = if (run.needsForcedSwitch) "SCEGLI SOSTITUTO" else "SQUADRA / CURA",
+                            color = if (run.needsForcedSwitch) ArcaneColors.DangerRed else ArcaneColors.GoldAccent,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                        )
+                        PixelIcon(
+                            bitmap = spriteRepository.getIconBitmap("icon_elixir.png", ArcaneColors.Nature),
+                            contentDescription = "Elisir",
+                            modifier = Modifier.size(12.dp),
+                        )
+                        Text(
+                            text = "${run.elixirs}",
+                            color = ArcaneColors.Nature,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
                         )
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            HpBar(
-                                current = member.currentHp,
-                                max = member.maxHp,
-                                accentColor = hpAccent(member.currentHp, member.maxHp),
-                                modifier = Modifier.weight(1f),
-                            )
-                            Text(
-                                text = "${member.currentHp}/${member.maxHp}",
-                                color = ArcaneColors.TextMuted,
-                                fontSize = 8.sp,
-                                maxLines = 1,
-                            )
-                        }
                     }
                 }
+            }
 
-                Spacer(modifier = Modifier.height(4.dp))
+            items(run.team.size, key = { index -> "party_$index" }) { index ->
+                val member = run.team[index]
+                val def = catalogMap[member.characterId] ?: return@items
+                val isActive = index == run.activeIndex
+                val isAlive = member.currentHp > 0
+                val owned = save.owned[member.characterId]
+                val rank = owned?.let { AscensionRules.rankForLevel(AscensionRules.levelForXp(it.xp)) }
+                    ?: AscensionRank.NOVICE
+                val canSwitch = isAlive && !isActive
+                val canElixir = isAlive && member.currentHp < member.maxHp && run.elixirs > 0 && !run.needsForcedSwitch
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End),
-                    verticalAlignment = Alignment.CenterVertically,
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(ArcaneColors.SurfaceDark, RoundedCornerShape(10.dp))
+                        .border(
+                            width = 1.dp,
+                            color = when {
+                                isActive -> ArcaneColors.GoldAccent
+                                isAlive -> ArcaneColors.BorderSubtle
+                                else -> ArcaneColors.DangerRed.copy(alpha = 0.45f)
+                            },
+                            shape = RoundedCornerShape(10.dp),
+                        )
+                        .padding(horizontal = 8.dp, vertical = 6.dp),
                 ) {
-                    if (isActive) {
-                        Text(
-                            text = if (isAlive) "In campo" else "Esausto",
-                            color = if (isAlive) ArcaneColors.GoldAccent else ArcaneColors.DangerRed,
-                            fontSize = 9.sp,
-                            fontWeight = FontWeight.SemiBold,
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        PixelSprite(
+                            bitmap = spriteRepository.getCharacterBitmap(def.spriteBase, rank, def.school),
+                            rank = rank,
+                            school = def.school,
+                            modifier = Modifier.size(24.dp),
                         )
-                    } else if (canSwitch) {
-                        CompactButton(onClick = { onSwitch(index) }) {
-                            Text(text = "Scambia", fontSize = 9.sp)
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = def.name,
+                                color = if (isAlive) ArcaneColors.TextPrimary else ArcaneColors.TextMuted,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                HpBar(
+                                    current = member.currentHp,
+                                    max = member.maxHp,
+                                    accentColor = hpAccent(member.currentHp, member.maxHp),
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Text(
+                                    text = "${member.currentHp}/${member.maxHp}",
+                                    color = ArcaneColors.TextMuted,
+                                    fontSize = 8.sp,
+                                    maxLines = 1,
+                                )
+                            }
                         }
-                    } else {
-                        Text(
-                            text = "Esausto",
-                            color = ArcaneColors.DangerRed,
-                            fontSize = 9.sp,
-                        )
                     }
 
-                    if (!run.needsForcedSwitch && isAlive) {
-                        CompactButton(
-                            onClick = { onUseElixir(index) },
-                            enabled = canElixir,
-                            colors = ButtonDefaults.filledTonalButtonColors(
-                                containerColor = ArcaneColors.Nature.copy(alpha = 0.25f),
-                                contentColor = ArcaneColors.Nature,
-                            ),
-                        ) {
-                            Text(text = "Elisir", fontSize = 9.sp)
+                    Spacer(modifier = Modifier.height(4.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (isActive) {
+                            Text(
+                                text = if (isAlive) "In campo" else "Esausto",
+                                color = if (isAlive) ArcaneColors.GoldAccent else ArcaneColors.DangerRed,
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        } else if (canSwitch) {
+                            CompactButton(onClick = { onSwitch(index) }) {
+                                Text(text = "Scambia", fontSize = 9.sp)
+                            }
+                        } else {
+                            Text(
+                                text = "Esausto",
+                                color = ArcaneColors.DangerRed,
+                                fontSize = 9.sp,
+                            )
+                        }
+
+                        if (!run.needsForcedSwitch && isAlive) {
+                            CompactButton(
+                                onClick = { onUseElixir(index) },
+                                enabled = canElixir,
+                                colors = ButtonDefaults.filledTonalButtonColors(
+                                    containerColor = ArcaneColors.Nature.copy(alpha = 0.25f),
+                                    contentColor = ArcaneColors.Nature,
+                                ),
+                            ) {
+                                Text(text = "Elisir", fontSize = 9.sp)
+                            }
                         }
                     }
                 }
             }
-        }
 
-        if (!run.needsForcedSwitch) {
-            Button(
-                onClick = {
-                    if (confirmRetreat) {
-                        onRetreat()
-                    } else {
-                        confirmRetreat = true
+            if (!run.needsForcedSwitch) {
+                item(key = "retreat_button") {
+                    Button(
+                        onClick = {
+                            if (confirmRetreat) {
+                                onRetreat()
+                            } else {
+                                confirmRetreat = true
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = if (confirmRetreat) {
+                            ButtonDefaults.buttonColors(
+                                containerColor = ArcaneColors.DangerRed,
+                                contentColor = ArcaneColors.OledBlack,
+                            )
+                        } else {
+                            ButtonDefaults.outlinedButtonColors(
+                                contentColor = ArcaneColors.DangerRed,
+                            )
+                        },
+                        border = BorderStroke(1.dp, ArcaneColors.DangerRed.copy(alpha = 0.7f)),
+                    ) {
+                        Text(
+                            text = if (confirmRetreat) "Conferma Ritirata" else "Ritirati al Campo Base",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                        )
                     }
-                },
-                modifier = Modifier.fillMaxWidth(),
-                colors = if (confirmRetreat) {
-                    ButtonDefaults.buttonColors(
-                        containerColor = ArcaneColors.DangerRed,
-                        contentColor = ArcaneColors.OledBlack,
-                    )
-                } else {
-                    ButtonDefaults.outlinedButtonColors(
-                        contentColor = ArcaneColors.DangerRed,
-                    )
-                },
-                border = BorderStroke(1.dp, ArcaneColors.DangerRed.copy(alpha = 0.7f)),
-            ) {
-                Text(
-                    text = if (confirmRetreat) "Conferma Ritirata" else "Ritirati al Campo Base",
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                )
-            }
+                }
 
-            CompactButton(onClick = onDismiss) {
-                Text(text = "Chiudi", fontSize = 10.sp)
+                item(key = "dismiss_button") {
+                    CompactButton(onClick = onDismiss) {
+                        Text(text = "Chiudi", fontSize = 10.sp)
+                    }
+                }
             }
         }
     }
