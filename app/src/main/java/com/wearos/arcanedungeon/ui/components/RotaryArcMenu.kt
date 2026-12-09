@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -251,42 +252,48 @@ private fun ArcActionButton(
     }
 
     Box(
-        modifier = modifier
-            .clip(CircleShape)
-            .background(containerColor, CircleShape)
-            .border(
-                width = if (isSelected) 2.dp else 1.dp,
-                color = borderColor,
-                shape = CircleShape,
-            )
-            .clickable(
-                role = Role.Button,
-                onClickLabel = slot.label,
-                onClick = onClick,
-            )
-            .semantics {
-                contentDescription = if (slot.badgeText != null) {
-                    "${slot.label} ${slot.badgeText}"
-                } else {
-                    slot.label
-                }
-            },
+        modifier = modifier,
         contentAlignment = Alignment.Center,
     ) {
-        Canvas(
+        Box(
             modifier = Modifier
-                .size(20.dp)
-                .alpha(contentAlpha),
+                .matchParentSize()
+                .clip(CircleShape)
+                .background(containerColor, CircleShape)
+                .border(
+                    width = if (isSelected) 2.dp else 1.dp,
+                    color = borderColor,
+                    shape = CircleShape,
+                )
+                .clickable(
+                    role = Role.Button,
+                    onClickLabel = slot.label,
+                    onClick = onClick,
+                )
+                .semantics {
+                    contentDescription = if (slot.badgeText != null) {
+                        "${slot.label} ${slot.badgeText}"
+                    } else {
+                        slot.label
+                    }
+                },
+            contentAlignment = Alignment.Center,
         ) {
-            val iconSide = size.minDimension.roundToInt().coerceAtLeast(1)
-            val left = ((size.width - iconSide) / 2f).roundToInt()
-            val top = ((size.height - iconSide) / 2f).roundToInt()
-            drawImage(
-                image = icon,
-                dstOffset = IntOffset(left, top),
-                dstSize = IntSize(iconSide, iconSide),
-                filterQuality = FilterQuality.None,
-            )
+            Canvas(
+                modifier = Modifier
+                    .size(20.dp)
+                    .alpha(contentAlpha),
+            ) {
+                val iconSide = size.minDimension.roundToInt().coerceAtLeast(1)
+                val left = ((size.width - iconSide) / 2f).roundToInt()
+                val top = ((size.height - iconSide) / 2f).roundToInt()
+                drawImage(
+                    image = icon,
+                    dstOffset = IntOffset(left, top),
+                    dstSize = IntSize(iconSide, iconSide),
+                    filterQuality = FilterQuality.None,
+                )
+            }
         }
 
         if (slot.badgeText != null) {
@@ -296,14 +303,17 @@ private fun ArcActionButton(
                 fontSize = 7.sp,
                 fontWeight = FontWeight.Bold,
                 lineHeight = 8.sp,
+                maxLines = 1,
+                softWrap = false,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .offset(y = 1.dp)
+                    .offset(y = 2.dp)
+                    .wrapContentWidth(unbounded = true)
                     .background(
-                        color = ArcaneColors.OledBlack.copy(alpha = 0.88f),
-                        shape = RoundedCornerShape(3.dp),
+                        color = ArcaneColors.OledBlack.copy(alpha = 0.92f),
+                        shape = RoundedCornerShape(4.dp),
                     )
-                    .padding(horizontal = 2.dp),
+                    .padding(horizontal = 3.dp),
             )
         }
     }
