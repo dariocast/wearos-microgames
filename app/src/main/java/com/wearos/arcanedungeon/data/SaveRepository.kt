@@ -18,13 +18,21 @@ private val Context.saveDataStore: DataStore<Preferences> by preferencesDataStor
 )
 
 /**
+ * Abstraction for reading and atomically persisting player [SaveState].
+ */
+interface SaveStore {
+    val saveFlow: Flow<SaveState>
+    suspend fun save(state: SaveState)
+}
+
+/**
  * Persists and streams player progression in Preferences DataStore using atomic JSON writes.
  */
 class SaveRepository(
     private val context: Context,
     private val validCharacterIds: Set<String>,
-) {
-    val saveFlow: Flow<SaveState> = context.saveDataStore.data
+) : SaveStore {
+    override val saveFlow: Flow<SaveState> = context.saveDataStore.data
         .catch { exception ->
             if (exception is IOException) {
                 emit(emptyPreferences())
@@ -39,7 +47,7 @@ class SaveRepository(
             )
         }
 
-    suspend fun save(state: SaveState) {
+    override suspend fun save(state: SaveState) {
         val encoded = SaveStateCodec.encode(state)
         context.saveDataStore.edit { preferences ->
             preferences[SAVE_JSON_KEY] = encoded

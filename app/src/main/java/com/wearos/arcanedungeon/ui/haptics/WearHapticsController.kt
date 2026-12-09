@@ -11,9 +11,19 @@ import kotlinx.coroutines.delay
 val LocalWearHaptics = staticCompositionLocalOf<WearHapticsController?> { null }
 
 /**
+ * Pure abstraction for combat tactile feedback so [GameViewModel] stays JVM-testable.
+ */
+interface BattleHaptics {
+    fun hitNormal()
+    fun hitSuperEffective()
+    fun hitTaken()
+    suspend fun playSealSequence(captured: Boolean)
+}
+
+/**
  * Wear OS tactile feedback controller for rotary detents, combat impacts, and Seal pulses.
  */
-class WearHapticsController(context: Context) {
+class WearHapticsController(context: Context) : BattleHaptics {
 
     private val vibrator: Vibrator? = resolveVibrator(context.applicationContext ?: context)
 
@@ -25,7 +35,7 @@ class WearHapticsController(context: Context) {
         )
     }
 
-    fun hitNormal() {
+    override fun hitNormal() {
         vibratePredefinedOrFallback(
             effectId = VibrationEffect.EFFECT_CLICK,
             fallbackDurationMs = 24L,
@@ -33,18 +43,18 @@ class WearHapticsController(context: Context) {
         )
     }
 
-    fun hitSuperEffective() {
+    override fun hitSuperEffective() {
         vibrateWaveform(
             timings = longArrayOf(0L, 28L, 45L, 38L),
             amplitudes = intArrayOf(0, 220, 0, 255),
         )
     }
 
-    fun hitTaken() {
+    override fun hitTaken() {
         vibrateOneShot(durationMs = 55L, amplitude = 190)
     }
 
-    suspend fun playSealSequence(captured: Boolean) {
+    override suspend fun playSealSequence(captured: Boolean) {
         repeat(3) { pulseIndex ->
             vibrateOneShot(durationMs = 45L, amplitude = 175)
             if (pulseIndex < 2) {

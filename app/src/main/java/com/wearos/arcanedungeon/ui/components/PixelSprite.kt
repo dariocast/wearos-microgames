@@ -17,6 +17,8 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import com.wearos.arcanedungeon.domain.model.AscensionRank
@@ -24,6 +26,44 @@ import com.wearos.arcanedungeon.domain.model.MagicSchool
 import com.wearos.arcanedungeon.ui.theme.ArcaneColors
 import kotlin.math.min
 import kotlin.math.roundToInt
+
+/**
+ * Maps a [MagicSchool] to its bundled 16x16 pixel-art icon asset name.
+ */
+fun schoolIconFileName(school: MagicSchool): String = when (school) {
+    MagicSchool.FLAME -> "school_flame.png"
+    MagicSchool.FROST -> "school_frost.png"
+    MagicSchool.NATURE -> "school_nature.png"
+    MagicSchool.STORM -> "school_storm.png"
+    MagicSchool.SHADOW -> "school_shadow.png"
+}
+
+/**
+ * Renders a crisp 16x16 pixel-art HUD/school icon using [FilterQuality.None].
+ */
+@Composable
+fun PixelIcon(
+    bitmap: ImageBitmap,
+    contentDescription: String?,
+    modifier: Modifier = Modifier,
+) {
+    val semanticModifier = if (contentDescription != null) {
+        modifier.semantics { this.contentDescription = contentDescription }
+    } else {
+        modifier
+    }
+    Canvas(modifier = semanticModifier) {
+        val side = min(size.width, size.height).roundToInt().coerceAtLeast(1)
+        val left = ((size.width - side) / 2f).roundToInt()
+        val top = ((size.height - side) / 2f).roundToInt()
+        drawImage(
+            image = bitmap,
+            dstOffset = IntOffset(left, top),
+            dstSize = IntSize(side, side),
+            filterQuality = FilterQuality.None,
+        )
+    }
+}
 
 /**
  * Renders a pixel-art character sprite strictly via nearest-neighbor sampling ([FilterQuality.None]),
@@ -37,6 +77,7 @@ fun PixelSprite(
     modifier: Modifier = Modifier,
     offsetX: Float = 0f,
     scale: Float = 1f,
+    hitFlashColor: Color? = null,
 ) {
     val schoolColor = ArcaneColors.schoolColor(school)
     val animStep = if (rank != AscensionRank.NOVICE) {
@@ -88,6 +129,14 @@ fun PixelSprite(
                 dstSize = IntSize(spriteSide, spriteSide),
                 filterQuality = FilterQuality.None,
             )
+
+            if (hitFlashColor != null) {
+                drawRect(
+                    color = hitFlashColor.copy(alpha = 0.38f),
+                    topLeft = Offset(left.toFloat(), top.toFloat()),
+                    size = Size(spriteSide.toFloat(), spriteSide.toFloat()),
+                )
+            }
         }
     }
 }
