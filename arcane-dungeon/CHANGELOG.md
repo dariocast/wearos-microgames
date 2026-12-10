@@ -4,6 +4,12 @@ Tutte le modifiche rilevanti a **Arcane Dungeon** (`xyz.dariocast.arcanedungeon`
 
 ---
 
+## [Unreleased] - Target `1.1` (`versionCode 2`)
+
+*Sviluppo su `develop` dopo la release iniziale `v1.0`.*
+
+---
+
 ## [1.0] - 2026-12-10 (`versionCode 1`)
 
 Prima release ufficiale standalone per **Wear OS**, pubblicata su Google Play Store.
