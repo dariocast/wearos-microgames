@@ -1,0 +1,14 @@
+.superpowers/
+.gradle/
+build/
+app/build/
+local.properties
+.idea/
+*.apk
+*.aab
+*.iml
+__pycache__/
+.pytest_cache/
+.DS_Store
+*.keystore
+*.jks
