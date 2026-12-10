@@ -33,6 +33,7 @@ import kotlin.random.Random
  * Navigation destination resolved at app launch from persisted [SaveState].
  */
 enum class StartDestination(val route: String) {
+    TUTORIAL(Routes.TUTORIAL),
     STARTER(Routes.STARTER),
     BASE_CAMP(Routes.CAMP),
     BATTLE(Routes.BATTLE),
@@ -42,6 +43,8 @@ enum class StartDestination(val route: String) {
  * Route constants for Wear OS `SwipeDismissableNavHost`.
  */
 object Routes {
+    const val TUTORIAL = "tutorial"
+    const val GUIDE = "guide"
     const val STARTER = "starter"
     const val CAMP = "camp"
     const val TEAM = "team"
@@ -152,6 +155,12 @@ class GameViewModel(
                 }
             }
         }
+    }
+
+    fun completeTutorial() {
+        val current = _uiState.value
+        if (!current.isLoaded || current.save.hasSeenTutorial) return
+        commitImmediateSave(current.save.copy(hasSeenTutorial = true))
     }
 
     fun chooseStarter(starterId: String) {
@@ -544,9 +553,16 @@ class GameViewModel(
         private const val VICTORY_PAUSE_MS = 200L
 
         fun resolveStartDestination(save: SaveState): StartDestination = when {
+            !save.hasSeenTutorial -> StartDestination.TUTORIAL
             !save.hasStarter -> StartDestination.STARTER
             save.activeRun != null -> StartDestination.BATTLE
             else -> StartDestination.BASE_CAMP
+        }
+
+        fun postTutorialRoute(save: SaveState): String = when {
+            !save.hasStarter -> Routes.STARTER
+            save.activeRun != null -> Routes.BATTLE
+            else -> Routes.CAMP
         }
 
         fun factory(

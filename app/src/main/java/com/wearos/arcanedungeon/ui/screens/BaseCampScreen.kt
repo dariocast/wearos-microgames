@@ -59,6 +59,7 @@ fun BaseCampScreen(
     onStartRun: (Int) -> Unit,
     onOpenTeam: () -> Unit,
     onOpenGrimoire: () -> Unit,
+    onOpenGuide: () -> Unit,
     onDismissSummary: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -331,6 +332,24 @@ fun BaseCampScreen(
                             maxLines = 1,
                         )
                     }
+                }
+            }
+
+            item {
+                Button(
+                    onClick = onOpenGuide,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = ArcaneColors.SurfaceDark,
+                        contentColor = ArcaneColors.GoldAccent,
+                    ),
+                ) {
+                    Text(
+                        text = "? Guida e Regole",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                    )
                 }
             }
 

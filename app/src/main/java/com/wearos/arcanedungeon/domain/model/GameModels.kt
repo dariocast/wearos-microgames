@@ -96,6 +96,7 @@ data class ActiveRunState(
 @Serializable
 data class SaveState(
     val schemaVersion: Int = 1,
+    val hasSeenTutorial: Boolean = false,
     val hasStarter: Boolean = false,
     val unlockedCheckpointFloor: Int = 1,
     val highestFloorReached: Int = 1,

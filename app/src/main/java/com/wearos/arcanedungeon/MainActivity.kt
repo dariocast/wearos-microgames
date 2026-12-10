@@ -32,8 +32,10 @@ import com.wearos.arcanedungeon.ui.haptics.WearHapticsController
 import com.wearos.arcanedungeon.ui.screens.BaseCampScreen
 import com.wearos.arcanedungeon.ui.screens.BattleScreen
 import com.wearos.arcanedungeon.ui.screens.GrimoireScreen
+import com.wearos.arcanedungeon.ui.screens.GuideScreen
 import com.wearos.arcanedungeon.ui.screens.StarterScreen
 import com.wearos.arcanedungeon.ui.screens.TeamScreen
+import com.wearos.arcanedungeon.ui.screens.TutorialScreen
 import com.wearos.arcanedungeon.ui.theme.ArcaneColors
 import com.wearos.arcanedungeon.ui.theme.ArcaneDungeonTheme
 import kotlinx.coroutines.Dispatchers
@@ -123,6 +125,29 @@ private fun ArcaneDungeonApp(
             startDestination = uiState.startDestination.route,
             userSwipeEnabled = currentRoute != Routes.BATTLE,
         ) {
+            composable(Routes.TUTORIAL) {
+                LaunchedEffect(uiState.save.hasSeenTutorial) {
+                    if (uiState.save.hasSeenTutorial) {
+                        val nextRoute = GameViewModel.postTutorialRoute(uiState.save)
+                        navController.navigate(nextRoute) {
+                            popUpTo(Routes.TUTORIAL) { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    }
+                }
+                TutorialScreen(
+                    spriteRepository = spriteRepository,
+                    onFinish = viewModel::completeTutorial,
+                )
+            }
+
+            composable(Routes.GUIDE) {
+                GuideScreen(
+                    spriteRepository = spriteRepository,
+                    onClose = { navController.popBackStack() },
+                )
+            }
+
             composable(Routes.STARTER) {
                 LaunchedEffect(uiState.save.hasStarter, uiState.save.activeRun) {
                     if (uiState.save.hasStarter && uiState.save.activeRun != null) {
@@ -136,6 +161,11 @@ private fun ArcaneDungeonApp(
                     catalog = uiState.catalog,
                     spriteRepository = spriteRepository,
                     onSelectStarter = viewModel::chooseStarter,
+                    onOpenGuide = {
+                        navController.navigate(Routes.GUIDE) {
+                            launchSingleTop = true
+                        }
+                    },
                 )
             }
 
@@ -163,6 +193,11 @@ private fun ArcaneDungeonApp(
                     },
                     onOpenGrimoire = {
                         navController.navigate(Routes.GRIMOIRE) {
+                            launchSingleTop = true
+                        }
+                    },
+                    onOpenGuide = {
+                        navController.navigate(Routes.GUIDE) {
                             launchSingleTop = true
                         }
                     },

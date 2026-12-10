@@ -20,8 +20,10 @@ import androidx.compose.ui.unit.sp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
+import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.Card
 import androidx.wear.compose.material3.CardDefaults
+import androidx.wear.compose.material3.CompactButton
 import androidx.wear.compose.material3.ListHeader
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.ScrollIndicator
@@ -43,6 +45,7 @@ fun StarterScreen(
     catalog: List<CharacterDef>,
     spriteRepository: SpriteRepository,
     onSelectStarter: (String) -> Unit,
+    onOpenGuide: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val starters = catalog.filter { it.rarity == Rarity.STARTER }
@@ -146,6 +149,22 @@ fun StarterScreen(
                             )
                         }
                     }
+                }
+            }
+            item(key = "starter_guide") {
+                CompactButton(
+                    onClick = onOpenGuide,
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = ArcaneColors.SurfaceElevated,
+                        contentColor = ArcaneColors.GoldAccent,
+                    ),
+                ) {
+                    Text(
+                        text = "? Regole",
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                    )
                 }
             }
         }

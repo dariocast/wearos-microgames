@@ -250,4 +250,29 @@ class SaveStateCodecTest {
         )
         assertNull(SaveStateCodec.decodeOrDefault(SaveStateCodec.encode(emptyTeamRunSave), validIds).activeRun)
     }
+
+    @Test
+    fun legacyJsonWithoutHasSeenTutorialDefaultsToFalseWhilePreservingSave() {
+        val legacyJson = """
+            {
+              "schemaVersion": 1,
+              "hasStarter": true,
+              "unlockedCheckpointFloor": 6,
+              "highestFloorReached": 7,
+              "teamIds": ["ember_apprentice"],
+              "owned": {
+                "ember_apprentice": { "characterId": "ember_apprentice", "xp": 120, "bond": 1 }
+              },
+              "activeRun": null
+            }
+        """.trimIndent()
+
+        val decoded = SaveStateCodec.decodeOrDefault(legacyJson, validIds)
+
+        assertFalse(decoded.hasSeenTutorial)
+        assertTrue(decoded.hasStarter)
+        assertEquals(6, decoded.unlockedCheckpointFloor)
+        assertEquals(listOf("ember_apprentice"), decoded.teamIds)
+        assertEquals(120, decoded.owned["ember_apprentice"]?.xp)
+    }
 }

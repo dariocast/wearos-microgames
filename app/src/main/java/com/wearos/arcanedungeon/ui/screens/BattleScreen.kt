@@ -36,6 +36,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -121,11 +123,21 @@ fun BattleScreen(
 
     var selectedActionIndex by remember { mutableIntStateOf(0) }
     var showPartyOverlay by remember { mutableStateOf(false) }
+    var showGuideOverlay by remember { mutableStateOf(false) }
 
     LaunchedEffect(run.needsForcedSwitch) {
         if (run.needsForcedSwitch) {
             showPartyOverlay = true
         }
+    }
+
+    if (showGuideOverlay) {
+        GuideScreen(
+            spriteRepository = spriteRepository,
+            onClose = { showGuideOverlay = false },
+            modifier = modifier,
+        )
+        return
     }
 
     if (showPartyOverlay || run.needsForcedSwitch) {
@@ -312,20 +324,30 @@ fun BattleScreen(
                 )
             }
 
-            // 2. Center Tap-to-Confirm Arena & Outcome Feedback
-            CenterBattleFeedback(
-                uiState = uiState,
-                run = run,
-                enemyDef = enemyDef,
-                playerDef = playerDef,
-                selectedActionIndex = selectedActionIndex,
-                isBossBlockedForSeal = isBossBlockedForSeal,
-                spriteRepository = spriteRepository,
-                onTapConfirm = { confirmIndex(selectedActionIndex) },
+            // 2. Center Tap-to-Confirm Arena & ? Help Button
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-            )
+                    .padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                CenterBattleFeedback(
+                    uiState = uiState,
+                    run = run,
+                    enemyDef = enemyDef,
+                    playerDef = playerDef,
+                    selectedActionIndex = selectedActionIndex,
+                    isBossBlockedForSeal = isBossBlockedForSeal,
+                    spriteRepository = spriteRepository,
+                    onTapConfirm = { confirmIndex(selectedActionIndex) },
+                    modifier = Modifier.weight(1f),
+                )
+                HelpCircleButton(
+                    enabled = !uiState.isAnimating,
+                    onClick = { showGuideOverlay = true },
+                )
+            }
 
             // 3. Active Player Sprite + HP + Special Pips + Resources
             Column(
@@ -473,25 +495,25 @@ private fun CenterBattleFeedback(
     }
 
     val (promptText, promptColor, enabled) = when (selectedActionIndex) {
-        0 -> Triple("${playerDef.basicMoveName} · CONFERMA", ArcaneColors.GoldAccent, true)
+        0 -> Triple("${playerDef.basicMoveName} (+1●)", ArcaneColors.GoldAccent, true)
         1 -> if (activeMember.specialCharges >= GameBalance.MAX_SPECIAL_CHARGES) {
-            Triple("${playerDef.specialMoveName} · CONFERMA", ArcaneColors.GoldAccent, true)
+            Triple("${playerDef.specialMoveName} (3●)", ArcaneColors.GoldAccent, true)
         } else {
             Triple(
-                "Speciale (${activeMember.specialCharges}/${GameBalance.MAX_SPECIAL_CHARGES})",
+                "Speciale (${activeMember.specialCharges}/${GameBalance.MAX_SPECIAL_CHARGES}●)",
                 ArcaneColors.TextMuted,
                 false,
             )
         }
         2 -> when {
             isBossBlockedForSeal -> Triple("Boss HP > 30%", ArcaneColors.DangerRed, false)
-            run.runes <= 0 -> Triple("0 Rune disponibili", ArcaneColors.TextMuted, false)
+            run.runes <= 0 -> Triple("0 Rune", ArcaneColors.TextMuted, false)
             else -> {
                 val pct = (CaptureCalculator.sealProbability(run.enemy, enemyDef) * 100f).roundToInt()
-                Triple("Sigillo ($pct%) · CONFERMA", ArcaneColors.Frost, true)
+                Triple("Cattura ($pct%)", ArcaneColors.Frost, true)
             }
         }
-        else -> Triple("Squadra / Cura · APRI", ArcaneColors.TextPrimary, true)
+        else -> Triple("Squadra / Cura", ArcaneColors.TextPrimary, true)
     }
 
     Box(
@@ -610,6 +632,32 @@ private fun CenterBattleFeedback(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun HelpCircleButton(
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier
+            .size(26.dp)
+            .clip(CircleShape)
+            .background(ArcaneColors.SurfaceDark.copy(alpha = 0.92f), CircleShape)
+            .border(1.dp, ArcaneColors.GoldAccent.copy(alpha = 0.7f), CircleShape)
+            .semantics { contentDescription = "Guida e regole" }
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = "?",
+            color = ArcaneColors.GoldAccent,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.ExtraBold,
+            maxLines = 1,
+        )
     }
 }
 

@@ -91,8 +91,12 @@ class GameViewModelTest {
     }
 
     @Test
-    fun initialRouteResolvesToStarterBattleOrBaseCamp() = runTest {
-        val (starterVm, _) = createViewModel(SaveState(hasStarter = false, activeRun = null))
+    fun initialRouteResolvesToTutorialStarterBattleOrBaseCamp() = runTest {
+        val (tutorialVm, _) = createViewModel(SaveState(hasSeenTutorial = false, hasStarter = false))
+        assertTrue(tutorialVm.uiState.value.isLoaded)
+        assertEquals(StartDestination.TUTORIAL, tutorialVm.uiState.value.startDestination)
+
+        val (starterVm, _) = createViewModel(SaveState(hasSeenTutorial = true, hasStarter = false, activeRun = null))
         assertTrue(starterVm.uiState.value.isLoaded)
         assertEquals(StartDestination.STARTER, starterVm.uiState.value.startDestination)
 
@@ -107,6 +111,7 @@ class GameViewModelTest {
         )
         val (battleVm, _) = createViewModel(
             SaveState(
+                hasSeenTutorial = true,
                 hasStarter = true,
                 teamIds = listOf("ember_apprentice"),
                 owned = mapOf("ember_apprentice" to OwnedCharacter("ember_apprentice", 25, 0)),
@@ -118,6 +123,7 @@ class GameViewModelTest {
 
         val (campVm, _) = createViewModel(
             SaveState(
+                hasSeenTutorial = true,
                 hasStarter = true,
                 teamIds = listOf("ember_apprentice"),
                 owned = mapOf("ember_apprentice" to OwnedCharacter("ember_apprentice", 25, 0)),
@@ -126,6 +132,39 @@ class GameViewModelTest {
         )
         assertTrue(campVm.uiState.value.isLoaded)
         assertEquals(StartDestination.BASE_CAMP, campVm.uiState.value.startDestination)
+    }
+
+    @Test
+    fun completeTutorialPersistsFlagAndResolvesPostTutorialRoute() = runTest {
+        val (freshVm, freshStore) = createViewModel(SaveState(hasSeenTutorial = false, hasStarter = false))
+        freshVm.completeTutorial()
+        assertEquals(1, freshStore.savedHistory.size)
+        assertTrue(freshStore.savedHistory.single().hasSeenTutorial)
+        assertTrue(freshVm.uiState.value.save.hasSeenTutorial)
+        assertEquals(Routes.STARTER, GameViewModel.postTutorialRoute(freshVm.uiState.value.save))
+
+        val activeRun = ActiveRunState(
+            floor = 2,
+            startCheckpoint = 1,
+            team = listOf(RunMemberState("ember_apprentice", 20, 28, 1)),
+            activeIndex = 0,
+            enemy = BattleEnemyState("living_tome", 2, 20, 30, 0, false),
+            runes = 3,
+            elixirs = 2,
+        )
+        val existingSave = SaveState(
+            hasSeenTutorial = false,
+            hasStarter = true,
+            teamIds = listOf("ember_apprentice"),
+            owned = mapOf("ember_apprentice" to OwnedCharacter("ember_apprentice", 25, 0)),
+            activeRun = activeRun,
+        )
+        val (existingVm, existingStore) = createViewModel(existingSave)
+        assertEquals(StartDestination.TUTORIAL, existingVm.uiState.value.startDestination)
+        existingVm.completeTutorial()
+        assertEquals(1, existingStore.savedHistory.size)
+        assertTrue(existingVm.uiState.value.save.hasSeenTutorial)
+        assertEquals(Routes.BATTLE, GameViewModel.postTutorialRoute(existingVm.uiState.value.save))
     }
 
     @Test
