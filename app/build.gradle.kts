@@ -23,6 +23,8 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            // Local debug signing for personal ADB Wi-Fi sideloading onto Pixel Watch 4.
+            signingConfig = signingConfigs.getByName("debug")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
