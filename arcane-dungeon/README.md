@@ -71,33 +71,28 @@ cd arcane-dungeon
 ./gradlew testDebugUnitTest assembleDebug assembleRelease -x lintVitalRelease --offline
 ```
 
-#### Firma APK e installazione su Pixel Watch 4 / Release Signing & Install
-`app/build.gradle.kts` usa attualmente `signingConfigs.getByName("debug")` su `release` per consentire il sideloading personale immediato via ADB Wi-Fi mantenendo attivi R8 e lo shrinking delle risorse:
+#### Firma Release, Play Store `.aab` e installazione su Pixel Watch 4 / Release Signing, Play Store `.aab` & Sideload
+L'`applicationId` configurato per la distribuzione è **`xyz.dariocast.arcanedungeon`** (con `namespace = "com.wearos.arcanedungeon"`).
 
-```bash
-# Installa la build release ottimizzata con R8 direttamente sul Pixel Watch 4
-./gradlew installRelease -x lintVitalRelease --offline
-# Avvia l'app sull'orologio
-adb shell am start -n com.wearos.arcanedungeon/.MainActivity
-```
+1. **Configura la firma Play Store** (scegli una delle due opzioni, senza mai committare credenziali):
+   - **File locale git-ignored**: copia [`keystore.properties.example`](keystore.properties.example) in `arcane-dungeon/keystore.properties` e compila `storePassword`, `keyAlias` e `keyPassword` (`storeFile` punta già a `~/keystores/keystore.jks`).
+   - **Variabili d'ambiente**: esporta `KEYSTORE_FILE` (default `~/keystores/keystore.jks`), `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`.
+2. **Genera l'App Bundle (`.aab`) per Google Play Store** (online per includere `lintVitalRelease`):
+   ```bash
+   cd arcane-dungeon
+   ./gradlew bundleRelease
+   # Output: app/build/outputs/bundle/release/app-release.aab
+   ```
+3. **Sideload rapido su Pixel Watch 4 con R8**:
+   ```bash
+   # Con release signing configurata (keystore.properties o env vars):
+   ./gradlew installRelease -x lintVitalRelease --offline
+   # Oppure con firma debug locale solo per test ADB rapido:
+   ./gradlew installRelease -PlocalDebugSign=true -x lintVitalRelease --offline
 
-Per una **distribuzione con keystore dedicata**, genera una keystore locale in `arcane-dungeon/` (es. `keytool -genkey -v -keystore release.keystore -alias arcane -keyalg RSA -keysize 2048 -validity 10000`, file già esclusi da `.gitignore`) e sostituisci `signingConfig` in `app/build.gradle.kts` con:
-```kotlin
-signingConfigs {
-    create("release") {
-        storeFile = rootProject.file(System.getenv("KEYSTORE_PATH") ?: "release.keystore")
-        storePassword = System.getenv("KEYSTORE_PASSWORD")
-        keyAlias = System.getenv("KEY_ALIAS")
-        keyPassword = System.getenv("KEY_PASSWORD")
-    }
-}
-buildTypes {
-    release {
-        signingConfig = signingConfigs.getByName("release")
-        // ...
-    }
-}
-```
+   # Avvia l'app sull'orologio:
+   adb shell am start -n xyz.dariocast.arcanedungeon/com.wearos.arcanedungeon.MainActivity
+   ```
 
 ---
 

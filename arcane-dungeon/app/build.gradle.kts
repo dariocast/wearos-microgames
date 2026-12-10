@@ -1,3 +1,5 @@
+import java.io.File
+import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -7,24 +9,71 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
+val keystorePropsFile = rootProject.file("keystore.properties")
+val keystoreProps = Properties().apply {
+    if (keystorePropsFile.isFile) {
+        keystorePropsFile.inputStream().use(::load)
+    }
+}
+
+fun resolveSigningValue(envKey: String, propKey: String): String? {
+    val value = (System.getenv(envKey) ?: keystoreProps.getProperty(propKey))?.trim()
+    return value?.takeIf { it.isNotEmpty() && it != "REPLACE_ME" }
+}
+
+fun resolveKeystoreFile(rawPath: String): File {
+    val expanded = if (rawPath.startsWith("~/")) {
+        File(System.getProperty("user.home"), rawPath.removePrefix("~/")).path
+    } else {
+        rawPath
+    }
+    val candidate = File(expanded)
+    return if (candidate.isAbsolute) candidate else rootProject.file(expanded)
+}
+
+val releaseStoreFile = resolveKeystoreFile(
+    resolveSigningValue("KEYSTORE_FILE", "storeFile") ?: "~/keystores/keystore.jks",
+)
+val releaseStorePassword = resolveSigningValue("KEYSTORE_PASSWORD", "storePassword")
+val releaseKeyAlias = resolveSigningValue("KEY_ALIAS", "keyAlias")
+val releaseKeyPassword = resolveSigningValue("KEY_PASSWORD", "keyPassword")
+val hasReleaseSigning = releaseStoreFile.isFile &&
+    releaseStorePassword != null &&
+    releaseKeyAlias != null &&
+    releaseKeyPassword != null
+
 android {
     namespace = "com.wearos.arcanedungeon"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.wearos.arcanedungeon"
+        applicationId = "xyz.dariocast.arcanedungeon"
         minSdk = 30
         targetSdk = 35
         versionCode = 1
         versionName = "1.0"
     }
 
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = releaseStoreFile
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            // Local debug signing for personal ADB Wi-Fi sideloading onto Pixel Watch 4.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = when {
+                hasReleaseSigning -> signingConfigs.getByName("release")
+                providers.gradleProperty("localDebugSign").orNull == "true" -> signingConfigs.getByName("debug")
+                else -> null
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
