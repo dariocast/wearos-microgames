@@ -8,11 +8,14 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -80,20 +83,25 @@ fun PixelSprite(
     hitFlashColor: Color? = null,
 ) {
     val schoolColor = ArcaneColors.schoolColor(school)
-    val animStep = if (rank != AscensionRank.NOVICE) {
+    val animStepState = if (rank != AscensionRank.NOVICE) {
         val transition = rememberInfiniteTransition(label = "rankAura")
-        val phase by transition.animateFloat(
+        val phase = transition.animateFloat(
             initialValue = 0f,
-            targetValue = 4f,
+            targetValue = 1f,
             animationSpec = infiniteRepeatable(
                 animation = tween(durationMillis = 1400, easing = LinearEasing),
                 repeatMode = RepeatMode.Restart,
             ),
             label = "auraStep",
         )
-        phase.toInt().coerceIn(0, 3)
+        remember(phase) {
+            derivedStateOf { (phase.value * 4f).toInt().coerceIn(0, 3) }
+        }
     } else {
-        0
+        null
+    }
+    val hitFlashFilter = remember(hitFlashColor) {
+        hitFlashColor?.let { ColorFilter.tint(it.copy(alpha = 0.65f), BlendMode.SrcAtop) }
     }
 
     Canvas(modifier = modifier) {
@@ -114,12 +122,12 @@ fun PixelSprite(
             translate(left = offsetX, top = 0f)
             scale(scaleX = scale, scaleY = scale, pivot = center)
         }) {
-            if (rank == AscensionRank.ADEPT || rank == AscensionRank.ARCHMAGE) {
+            if (animStepState != null && (rank == AscensionRank.ADEPT || rank == AscensionRank.ARCHMAGE)) {
                 drawPixelAura(
                     rank = rank,
                     schoolColor = schoolColor,
                     canvasSide = canvasSide,
-                    step = animStep,
+                    step = animStepState.value,
                 )
             }
 
@@ -127,16 +135,9 @@ fun PixelSprite(
                 image = bitmap,
                 dstOffset = IntOffset(left, top),
                 dstSize = IntSize(spriteSide, spriteSide),
+                colorFilter = hitFlashFilter,
                 filterQuality = FilterQuality.None,
             )
-
-            if (hitFlashColor != null) {
-                drawRect(
-                    color = hitFlashColor.copy(alpha = 0.38f),
-                    topLeft = Offset(left.toFloat(), top.toFloat()),
-                    size = Size(spriteSide.toFloat(), spriteSide.toFloat()),
-                )
-            }
         }
     }
 }

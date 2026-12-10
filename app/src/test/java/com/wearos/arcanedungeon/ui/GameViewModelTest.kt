@@ -31,6 +31,7 @@ import org.junit.Test
 import org.junit.rules.TestWatcher
 import org.junit.runner.Description
 import java.io.File
+import java.io.IOException
 import kotlin.random.Random
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -49,10 +50,15 @@ class MainDispatcherRule(
 private class FakeSaveStore(initial: SaveState = SaveState()) : SaveStore {
     private val state = MutableStateFlow(initial)
     val savedHistory = mutableListOf<SaveState>()
+    var nextSaveError: Throwable? = null
 
     override val saveFlow: Flow<SaveState> = state
 
     override suspend fun save(state: SaveState) {
+        nextSaveError?.let { error ->
+            nextSaveError = null
+            throw error
+        }
         savedHistory += state
         this.state.value = state
     }
@@ -286,5 +292,73 @@ class GameViewModelTest {
 
         vm.consumeSummaryBanner()
         assertNull(vm.uiState.value.overlayMessage)
+    }
+
+    @Test
+    fun submitBattleActionRecoversFromSaveIOExceptionAndAllowsSubsequentActions() = runTest {
+        val initialSave = SaveState(
+            hasStarter = true,
+            teamIds = listOf("ember_apprentice"),
+            owned = mapOf("ember_apprentice" to OwnedCharacter("ember_apprentice", xp = 100, bond = 0)),
+            activeRun = ActiveRunState(
+                floor = 2,
+                startCheckpoint = 1,
+                team = listOf(RunMemberState("ember_apprentice", currentHp = 120, maxHp = 120, specialCharges = 0)),
+                activeIndex = 0,
+                enemy = BattleEnemyState("stone_gargoyle", level = 2, currentHp = 200, maxHp = 200, chargeCount = 0, isBoss = false),
+                runes = 3,
+                elixirs = 2,
+            ),
+        )
+        val (vm, store) = createViewModel(initialSave)
+        store.nextSaveError = IOException("Simulated DataStore write failure")
+
+        vm.submitBattleAction(BattleAction.Attack)
+        advanceUntilIdle()
+
+        assertFalse(vm.uiState.value.isAnimating)
+        assertTrue(store.savedHistory.isEmpty())
+        val hpAfterFirstTurn = vm.uiState.value.activeBattleRun!!.enemy.currentHp
+        assertTrue(hpAfterFirstTurn < 200)
+
+        // Subsequent action must be accepted and persisted normally.
+        vm.submitBattleAction(BattleAction.Attack)
+        advanceUntilIdle()
+
+        assertFalse(vm.uiState.value.isAnimating)
+        assertEquals(1, store.savedHistory.size)
+        assertTrue(store.savedHistory.single().activeRun!!.enemy.currentHp < hpAfterFirstTurn)
+    }
+
+    @Test
+    fun commitImmediateSaveDoesNotCrashViewModelScopeOnIOException() = runTest {
+        val initialSave = SaveState(
+            hasStarter = true,
+            unlockedCheckpointFloor = 1,
+            teamIds = listOf("ember_apprentice"),
+            owned = mapOf("ember_apprentice" to OwnedCharacter("ember_apprentice", xp = 40, bond = 0)),
+            activeRun = ActiveRunState(
+                floor = 2,
+                startCheckpoint = 1,
+                team = listOf(RunMemberState("ember_apprentice", 25, 28, 0)),
+                activeIndex = 0,
+                enemy = BattleEnemyState("living_tome", 2, 20, 30, 0, false),
+                runes = 2,
+                elixirs = 1,
+            ),
+        )
+        val (vm, store) = createViewModel(initialSave)
+        store.nextSaveError = IOException("Simulated DataStore write failure")
+
+        vm.retreatFromRun()
+        advanceUntilIdle()
+
+        assertNull(vm.uiState.value.save.activeRun)
+        assertTrue(store.savedHistory.isEmpty())
+
+        vm.startRun(1)
+        advanceUntilIdle()
+        assertEquals(1, store.savedHistory.size)
+        assertNotNull(store.savedHistory.single().activeRun)
     }
 }

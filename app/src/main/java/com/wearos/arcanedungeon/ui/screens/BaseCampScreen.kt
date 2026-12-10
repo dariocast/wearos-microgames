@@ -23,6 +23,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
+import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.ButtonDefaults
@@ -63,6 +64,9 @@ fun BaseCampScreen(
 ) {
     val unlockedCheckpoints = remember(save.unlockedCheckpointFloor) {
         CHECKPOINT_FLOORS.filter { it <= save.unlockedCheckpointFloor }
+    }
+    val checkpointRows = remember(unlockedCheckpoints) {
+        unlockedCheckpoints.chunked(2)
     }
     var selectedCheckpoint by remember(save.unlockedCheckpointFloor) {
         mutableIntStateOf(unlockedCheckpoints.lastOrNull() ?: 1)
@@ -212,12 +216,12 @@ fun BaseCampScreen(
             }
 
             if (unlockedCheckpoints.size > 1) {
-                item {
+                items(checkpointRows, key = { row -> "checkpoint_row_${row.first()}" }) { rowFloors ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                     ) {
-                        unlockedCheckpoints.forEach { floor ->
+                        rowFloors.forEach { floor ->
                             val isSelected = floor == selectedCheckpoint
                             CompactButton(
                                 onClick = { selectedCheckpoint = floor },

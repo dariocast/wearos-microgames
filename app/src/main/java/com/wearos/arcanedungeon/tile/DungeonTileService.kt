@@ -109,7 +109,7 @@ class DungeonTileService : Material3TileService(
                             text = LayoutString(summary.title),
                             typography = Typography.TITLE_SMALL,
                             color = colorScheme.onSurface,
-                            maxLines = 1,
+                            maxLines = 2,
                         )
                     },
                     content = {

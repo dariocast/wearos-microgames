@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.IOException
 import kotlin.random.Random
 
 /**
@@ -204,7 +205,6 @@ class GameViewModel(
         }
 
         viewModelScope.launch {
-            saveStore.save(resolution.saveState)
             playTurnSequence(
                 previousRun = previousRun,
                 resolution = resolution,
@@ -282,7 +282,15 @@ class GameViewModel(
             )
         }
         viewModelScope.launch {
-            saveStore.save(updated)
+            saveSafely(updated)
+        }
+    }
+
+    private suspend fun saveSafely(state: SaveState) {
+        try {
+            saveStore.save(state)
+        } catch (_: IOException) {
+            // Preserve in-memory progression and prevent viewModelScope crash on transient disk failure.
         }
     }
 
@@ -295,6 +303,7 @@ class GameViewModel(
         var terminalOverlay: UiOverlayMessage? = null
 
         try {
+            saveSafely(resolution.saveState)
             for (event in resolution.events) {
                 when (event) {
                     is BattleAnimEvent.PlayerStrike -> {
