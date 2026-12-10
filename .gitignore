@@ -1,0 +1,22 @@
+# Gradle & Android
+.gradle/
+build/
+**/build/
+local.properties
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# IDEs & OS
+.idea/
+*.iml
+.DS_Store
+
+# Python & Tooling
+__pycache__/
+.pytest_cache/
+.venv/
+
+# Agent scratch
+.superpowers/
