@@ -6,12 +6,14 @@ import androidx.lifecycle.viewModelScope
 import com.wearos.arcanedungeon.data.SaveStore
 import com.wearos.arcanedungeon.domain.GameBalance
 import com.wearos.arcanedungeon.domain.engine.AltarChoice
+import com.wearos.arcanedungeon.domain.engine.AscensionRules
 import com.wearos.arcanedungeon.domain.engine.BattleAction
 import com.wearos.arcanedungeon.domain.engine.BattleAnimEvent
 import com.wearos.arcanedungeon.domain.engine.RunManager
 import com.wearos.arcanedungeon.domain.engine.TurnResolution
 import com.wearos.arcanedungeon.domain.engine.TurnResolver
 import com.wearos.arcanedungeon.domain.model.ActiveRunState
+import com.wearos.arcanedungeon.domain.model.AscensionRank
 import com.wearos.arcanedungeon.domain.model.CharacterDef
 import com.wearos.arcanedungeon.domain.model.MagicSchool
 import com.wearos.arcanedungeon.domain.model.SaveState
@@ -84,6 +86,13 @@ sealed interface UiOverlayMessage {
         val characterName: String,
         val infusedDuplicate: Boolean,
         val level: Int,
+    ) : UiOverlayMessage
+
+    data class VictoryBanner(
+        val id: Long,
+        val xpActive: Int,
+        val leveledUpTo: Int? = null,
+        val newRank: AscensionRank? = null,
     ) : UiOverlayMessage
 
     data class DefeatSummary(
@@ -205,6 +214,7 @@ class GameViewModel(
         )
         if (!resolution.accepted) return
 
+        val previousSave = current.save
         val previousRun = current.activeBattleRun ?: current.save.activeRun
         _uiState.update {
             it.copy(
@@ -215,6 +225,7 @@ class GameViewModel(
 
         viewModelScope.launch {
             playTurnSequence(
+                previousSave = previousSave,
                 previousRun = previousRun,
                 resolution = resolution,
                 catalogMap = current.catalogMap,
@@ -304,12 +315,17 @@ class GameViewModel(
     }
 
     private suspend fun playTurnSequence(
+        previousSave: SaveState,
         previousRun: ActiveRunState?,
         resolution: TurnResolution,
         catalogMap: Map<String, CharacterDef>,
     ) {
         var displayRun = previousRun
         var terminalOverlay: UiOverlayMessage? = null
+        val activeCharId = previousRun?.team?.getOrNull(previousRun.activeIndex)?.characterId
+        val previousOwned = activeCharId?.let { previousSave.owned[it] }
+        val previousLevel = previousOwned?.let { AscensionRules.levelForXp(it.xp) } ?: 1
+        val previousRank = AscensionRules.rankForLevel(previousLevel)
 
         try {
             saveSafely(resolution.saveState)
@@ -343,10 +359,13 @@ class GameViewModel(
                         _uiState.update {
                             it.copy(
                                 playerLunging = false,
+                                enemyLunging = false,
+                                playerShaking = false,
                                 enemyShaking = false,
                                 hitFlashSchool = null,
                             )
                         }
+                        delay(INTER_STRIKE_PAUSE_MS)
                     }
 
                     is BattleAnimEvent.EnemyStrike -> {
@@ -377,6 +396,7 @@ class GameViewModel(
                                 hitFlashSchool = null,
                             )
                         }
+                        delay(INTER_STRIKE_PAUSE_MS)
                     }
 
                     is BattleAnimEvent.SealAttempt -> {
@@ -468,9 +488,22 @@ class GameViewModel(
                             )
                             _uiState.update { it.copy(overlayMessage = banner) }
                             delay(CAPTURE_BANNER_MS)
-                        } else {
-                            delay(VICTORY_PAUSE_MS)
                         }
+                        val afterOwned = activeCharId?.let { resolution.saveState.owned[it] }
+                        val afterLevel = afterOwned?.let { AscensionRules.levelForXp(it.xp) } ?: previousLevel
+                        val afterRank = AscensionRules.rankForLevel(afterLevel)
+                        val leveledUp = afterLevel > previousLevel
+                        if (leveledUp) {
+                            haptics?.hitSuperEffective()
+                        }
+                        val victoryBanner = UiOverlayMessage.VictoryBanner(
+                            id = nextMessageId(),
+                            xpActive = event.xpActive,
+                            leveledUpTo = if (leveledUp) afterLevel else null,
+                            newRank = if (leveledUp && afterRank != previousRank) afterRank else null,
+                        )
+                        _uiState.update { it.copy(overlayMessage = victoryBanner) }
+                        delay(if (leveledUp) LEVEL_UP_BANNER_MS else XP_BANNER_MS)
                     }
 
                     BattleAnimEvent.Defeat -> {
@@ -544,13 +577,15 @@ class GameViewModel(
     private fun nextMessageId(): Long = ++messageSequence
 
     companion object {
-        private const val STRIKE_ANIM_MS = 260L
+        private const val STRIKE_ANIM_MS = 420L
+        private const val INTER_STRIKE_PAUSE_MS = 140L
         private const val SEAL_PULSE_MS = 450L
         private const val SEAL_OUTCOME_MS = 380L
-        private const val HEAL_ANIM_MS = 240L
-        private const val SWITCH_ANIM_MS = 160L
-        private const val CAPTURE_BANNER_MS = 700L
-        private const val VICTORY_PAUSE_MS = 200L
+        private const val HEAL_ANIM_MS = 420L
+        private const val SWITCH_ANIM_MS = 180L
+        private const val CAPTURE_BANNER_MS = 850L
+        private const val XP_BANNER_MS = 520L
+        private const val LEVEL_UP_BANNER_MS = 900L
 
         fun resolveStartDestination(save: SaveState): StartDestination = when {
             !save.hasSeenTutorial -> StartDestination.TUTORIAL

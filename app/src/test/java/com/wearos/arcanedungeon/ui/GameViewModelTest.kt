@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -399,5 +400,44 @@ class GameViewModelTest {
         advanceUntilIdle()
         assertEquals(1, store.savedHistory.size)
         assertNotNull(store.savedHistory.single().activeRun)
+    }
+
+    @Test
+    fun victoryEmitsXpAndLevelUpBannerWhenLevelBoundaryCrossed() = runTest {
+        val initialSave = SaveState(
+            hasSeenTutorial = true,
+            hasStarter = true,
+            unlockedCheckpointFloor = 1,
+            teamIds = listOf("ember_apprentice"),
+            owned = mapOf("ember_apprentice" to OwnedCharacter("ember_apprentice", xp = 0, bond = 0)),
+            activeRun = ActiveRunState(
+                floor = 1,
+                startCheckpoint = 1,
+                team = listOf(RunMemberState("ember_apprentice", currentHp = 28, maxHp = 28, specialCharges = 0)),
+                activeIndex = 0,
+                enemy = BattleEnemyState("living_tome", level = 1, currentHp = 1, maxHp = 24, chargeCount = 0, isBoss = false),
+                runes = 3,
+                elixirs = 2,
+            ),
+        )
+        val (vm, _) = createViewModel(initialSave)
+
+        vm.submitBattleAction(BattleAction.Attack)
+        var banner: UiOverlayMessage.VictoryBanner? = null
+        repeat(20) {
+            if (banner == null) {
+                advanceTimeBy(100)
+                banner = vm.uiState.value.overlayMessage as? UiOverlayMessage.VictoryBanner
+            }
+        }
+
+        assertNotNull(banner)
+        assertEquals(28, banner!!.xpActive)
+        assertEquals(2, banner.leveledUpTo)
+        assertNull(banner.newRank)
+
+        advanceUntilIdle()
+        assertFalse(vm.uiState.value.isAnimating)
+        assertEquals(2, vm.uiState.value.save.activeRun?.floor)
     }
 }

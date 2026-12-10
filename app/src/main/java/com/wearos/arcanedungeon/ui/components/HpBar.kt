@@ -33,7 +33,7 @@ fun HpBar(
         label = "hpFill",
     )
 
-    Canvas(modifier = modifier.height(8.dp)) {
+    Canvas(modifier = modifier.height(9.dp)) {
         val borderStroke = 1.dp.toPx()
         val inset = borderStroke
         val innerWidth = (size.width - inset * 2f).coerceAtLeast(0f)
@@ -72,5 +72,33 @@ fun HpBar(
             ),
             style = Stroke(width = borderStroke),
         )
+    }
+}
+
+/**
+ * Compact 3.dp OLED experience progress bar rendered beneath the active fighter's HP bar.
+ */
+@Composable
+fun XpBar(
+    fraction: Float,
+    accentColor: Color,
+    modifier: Modifier = Modifier,
+) {
+    val clamped = fraction.coerceIn(0f, 1f)
+    val animatedFraction by animateFloatAsState(
+        targetValue = clamped,
+        animationSpec = tween(durationMillis = 260),
+        label = "xpFill",
+    )
+
+    Canvas(modifier = modifier.height(3.dp)) {
+        drawRect(color = ArcaneColors.SurfaceDark)
+        val fillWidth = size.width * animatedFraction
+        if (fillWidth > 0.5f) {
+            drawRect(
+                color = accentColor,
+                size = Size(fillWidth, size.height),
+            )
+        }
     }
 }

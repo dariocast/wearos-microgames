@@ -59,6 +59,7 @@ import com.wearos.arcanedungeon.domain.engine.AscensionRules
 import com.wearos.arcanedungeon.domain.engine.BattleAction
 import com.wearos.arcanedungeon.domain.engine.CaptureCalculator
 import com.wearos.arcanedungeon.domain.engine.TurnResolver
+import com.wearos.arcanedungeon.domain.engine.TypeChart
 import com.wearos.arcanedungeon.domain.model.ActiveRunState
 import com.wearos.arcanedungeon.domain.model.AscensionRank
 import com.wearos.arcanedungeon.domain.model.CharacterDef
@@ -69,6 +70,7 @@ import com.wearos.arcanedungeon.ui.components.HpBar
 import com.wearos.arcanedungeon.ui.components.PixelIcon
 import com.wearos.arcanedungeon.ui.components.PixelSprite
 import com.wearos.arcanedungeon.ui.components.RotaryArcMenu
+import com.wearos.arcanedungeon.ui.components.XpBar
 import com.wearos.arcanedungeon.ui.components.schoolIconFileName
 import com.wearos.arcanedungeon.ui.theme.ArcaneColors
 import kotlin.math.roundToInt
@@ -169,8 +171,17 @@ fun BattleScreen(
     }
 
     val playerOwned = save.owned[activeMember.characterId]
-    val playerRank = playerOwned?.let { AscensionRules.rankForLevel(AscensionRules.levelForXp(it.xp)) }
-        ?: AscensionRank.NOVICE
+    val playerXp = playerOwned?.xp ?: 0
+    val playerLevel = AscensionRules.levelForXp(playerXp)
+    val playerRank = AscensionRules.rankForLevel(playerLevel)
+    val currentLevelFloorXp = AscensionRules.xpRequiredForLevel(playerLevel)
+    val nextLevelXp = AscensionRules.xpRequiredForLevel((playerLevel + 1).coerceAtMost(GameBalance.MAX_LEVEL))
+    val playerXpFraction = if (playerLevel >= GameBalance.MAX_LEVEL || nextLevelXp <= currentLevelFloorXp) {
+        1f
+    } else {
+        ((playerXp - currentLevelFloorXp).toFloat() / (nextLevelXp - currentLevelFloorXp).toFloat()).coerceIn(0f, 1f)
+    }
+    val matchup = TypeChart.multiplier(playerDef.school, enemyDef.school)
     val enemyRank = AscensionRules.rankForLevel(run.enemy.level)
     val enemyTelegraphed = TurnResolver.isEnemySpecialTelegraphed(run.enemy)
     val isBossBlockedForSeal = run.enemy.isBoss && !CaptureCalculator.canAttemptSeal(run.enemy)
@@ -243,7 +254,7 @@ fun BattleScreen(
                     Text(
                         text = "P${run.floor}",
                         color = ArcaneColors.GoldAccent,
-                        fontSize = 9.sp,
+                        fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                     )
@@ -254,14 +265,14 @@ fun BattleScreen(
                             fallbackColor = ArcaneColors.schoolColor(enemyDef.school),
                         ),
                         contentDescription = ArcaneColors.schoolNameIt(enemyDef.school),
-                        modifier = Modifier.size(11.dp),
+                        modifier = Modifier.size(13.dp),
                     )
                     Spacer(modifier = Modifier.width(3.dp))
                     Text(
                         text = "Lv.${run.enemy.level} ${enemyDef.name}",
                         color = ArcaneColors.TextPrimary,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false),
@@ -283,8 +294,9 @@ fun BattleScreen(
                     )
                     Text(
                         text = "${run.enemy.currentHp}/${run.enemy.maxHp}",
-                        color = ArcaneColors.TextMuted,
-                        fontSize = 9.sp,
+                        color = ArcaneColors.TextPrimary,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                     )
                     if (enemyTelegraphed) {
@@ -296,7 +308,7 @@ fun BattleScreen(
                             Text(
                                 text = "!",
                                 color = ArcaneColors.OledBlack,
-                                fontSize = 9.sp,
+                                fontSize = 10.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 maxLines = 1,
                             )
@@ -389,7 +401,14 @@ fun BattleScreen(
                                     fallbackColor = ArcaneColors.schoolColor(playerDef.school),
                                 ),
                                 contentDescription = ArcaneColors.schoolNameIt(playerDef.school),
-                                modifier = Modifier.size(10.dp),
+                                modifier = Modifier.size(12.dp),
+                            )
+                            Text(
+                                text = "Lv.$playerLevel",
+                                color = ArcaneColors.GoldAccent,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
                             )
                             HpBar(
                                 current = activeMember.currentHp,
@@ -400,11 +419,19 @@ fun BattleScreen(
                             Text(
                                 text = "${activeMember.currentHp}/${activeMember.maxHp}",
                                 color = ArcaneColors.TextPrimary,
-                                fontSize = 9.sp,
-                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
                                 maxLines = 1,
                             )
                         }
+
+                        Spacer(modifier = Modifier.height(2.dp))
+
+                        XpBar(
+                            fraction = playerXpFraction,
+                            accentColor = ArcaneColors.Frost,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
 
                         Spacer(modifier = Modifier.height(2.dp))
 
@@ -413,10 +440,25 @@ fun BattleScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
-                            SpecialChargePips(
-                                charges = activeMember.specialCharges,
-                                maxCharges = GameBalance.MAX_SPECIAL_CHARGES,
-                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                SpecialChargePips(
+                                    charges = activeMember.specialCharges,
+                                    maxCharges = GameBalance.MAX_SPECIAL_CHARGES,
+                                )
+                                if (matchup != GameBalance.TYPE_NEUTRAL_MULTIPLIER) {
+                                    val isStrong = matchup >= GameBalance.TYPE_EFFECTIVE_MULTIPLIER
+                                    Text(
+                                        text = if (isStrong) "▲x1.5" else "▼x0.7",
+                                        color = if (isStrong) ArcaneColors.GoldAccent else ArcaneColors.DangerRed,
+                                        fontSize = 9.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        maxLines = 1,
+                                    )
+                                }
+                            }
 
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
@@ -518,13 +560,18 @@ private fun CenterBattleFeedback(
 
     Box(
         modifier = modifier
-            .height(28.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(ArcaneColors.SurfaceDark.copy(alpha = 0.85f), RoundedCornerShape(14.dp))
+            .height(32.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(ArcaneColors.SurfaceDark.copy(alpha = 0.90f), RoundedCornerShape(16.dp))
             .border(
                 width = 1.dp,
-                color = if (sealStep > 0) ArcaneColors.Frost else ArcaneColors.BorderSubtle,
-                shape = RoundedCornerShape(14.dp),
+                color = when {
+                    sealStep > 0 -> ArcaneColors.Frost
+                    uiState.overlayMessage is UiOverlayMessage.VictoryBanner -> ArcaneColors.GoldAccent
+                    enabled && !uiState.isAnimating -> promptColor.copy(alpha = 0.75f)
+                    else -> ArcaneColors.BorderSubtle
+                },
+                shape = RoundedCornerShape(16.dp),
             )
             .clickable(
                 enabled = !uiState.isAnimating && enabled,
@@ -541,7 +588,7 @@ private fun CenterBattleFeedback(
                     overlay.multiplier <= GameBalance.TYPE_RESISTED_MULTIPLIER -> " x0.7"
                     else -> ""
                 }
-                val targetPrefix = if (overlay.targetIsEnemy) "-" else "Subiti -"
+                val targetPrefix = if (overlay.targetIsEnemy) "Tu: -" else "Subiti -"
                 val dmgColor = when {
                     !overlay.targetIsEnemy -> ArcaneColors.DangerRed
                     overlay.multiplier >= GameBalance.TYPE_EFFECTIVE_MULTIPLIER -> ArcaneColors.GoldAccent
@@ -549,7 +596,7 @@ private fun CenterBattleFeedback(
                     else -> ArcaneColors.TextPrimary
                 }
                 Text(
-                    text = "$targetPrefix${overlay.amount} HP$multTag",
+                    text = "$targetPrefix${overlay.amount}$multTag",
                     color = dmgColor,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
@@ -604,7 +651,23 @@ private fun CenterBattleFeedback(
                         "${overlay.characterName} Lv.${overlay.level}!"
                     },
                     color = ArcaneColors.GoldAccent,
-                    fontSize = 10.sp,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+
+            is UiOverlayMessage.VictoryBanner -> {
+                val text = when {
+                    overlay.newRank != null -> "${overlay.newRank.titleIt}! Lv.${overlay.leveledUpTo}"
+                    overlay.leveledUpTo != null -> "LEVEL UP! Lv.${overlay.leveledUpTo} (+${overlay.xpActive})"
+                    else -> "+${overlay.xpActive} XP"
+                }
+                Text(
+                    text = text,
+                    color = if (overlay.leveledUpTo != null) ArcaneColors.GoldAccent else ArcaneColors.Frost,
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -624,7 +687,7 @@ private fun CenterBattleFeedback(
                     Text(
                         text = promptText,
                         color = promptColor,
-                        fontSize = 10.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
