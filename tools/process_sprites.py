@@ -17,6 +17,14 @@ LAUNCHER_DENSITIES: dict[str, int] = {
     "mipmap-xxhdpi": 144,
     "mipmap-xxxhdpi": 192,
 }
+ADAPTIVE_FOREGROUND_DENSITIES: dict[str, int] = {
+    "mipmap-mdpi": 108,
+    "mipmap-hdpi": 162,
+    "mipmap-xhdpi": 216,
+    "mipmap-xxhdpi": 324,
+    "mipmap-xxxhdpi": 432,
+}
+LAUNCHER_BG_HEX = "#0A0812"
 
 
 def _color_distance(c1: tuple[int, int, int], c2: tuple[int, int, int]) -> float:
@@ -187,9 +195,14 @@ def process_sprite(
 
 
 def export_launcher_icons(source_img: Image.Image, res_dir: Path) -> list[Path]:
-    """Export square and circular-masked ic_launcher PNGs across Wear OS mipmap densities."""
+    """Export legacy mipmaps plus Wear OS adaptive icon foregrounds and XML descriptors."""
     src_rgba = source_img.convert("RGBA")
     written: list[Path] = []
+
+    # Strip only the outer background color from corners so the emblem sits on transparent foreground.
+    cleared_fg, _ = _flood_fill_corners(src_rgba, color_tolerance=12.0)
+    fg_bbox = cleared_fg.getbbox()
+    cropped_fg = cleared_fg.crop(fg_bbox) if fg_bbox is not None else cleared_fg
 
     for folder, size in LAUNCHER_DENSITIES.items():
         out_dir = res_dir / folder
@@ -213,6 +226,49 @@ def export_launcher_icons(source_img: Image.Image, res_dir: Path) -> list[Path]:
         round_path = out_dir / "ic_launcher_round.png"
         round_icon.save(round_path, format="PNG")
         written.append(round_path)
+
+        # Adaptive foreground (108dp canvas; ~64% inner scale fits safely inside the 72dp circular mask).
+        fg_size = ADAPTIVE_FOREGROUND_DENSITIES[folder]
+        target_inner = max(1, round(fg_size * 0.64))
+        cw, ch = cropped_fg.size
+        if cw >= ch:
+            new_w = target_inner
+            new_h = max(1, round(ch * target_inner / cw))
+        else:
+            new_h = target_inner
+            new_w = max(1, round(cw * target_inner / ch))
+        scaled_fg = cropped_fg.resize((new_w, new_h), Image.Resampling.NEAREST)
+        fg_canvas = Image.new("RGBA", (fg_size, fg_size), (0, 0, 0, 0))
+        fg_canvas.paste(scaled_fg, ((fg_size - new_w) // 2, (fg_size - new_h) // 2), scaled_fg)
+        fg_path = out_dir / "ic_launcher_foreground.png"
+        fg_canvas.save(fg_path, format="PNG")
+        written.append(fg_path)
+
+    values_dir = res_dir / "values"
+    values_dir.mkdir(parents=True, exist_ok=True)
+    colors_path = values_dir / "colors.xml"
+    colors_path.write_text(
+        f'<?xml version="1.0" encoding="utf-8"?>\n'
+        f"<resources>\n"
+        f'    <color name="ic_launcher_background">{LAUNCHER_BG_HEX}</color>\n'
+        f"</resources>\n",
+        encoding="utf-8",
+    )
+    written.append(colors_path)
+
+    anydpi_dir = res_dir / "mipmap-anydpi-v26"
+    anydpi_dir.mkdir(parents=True, exist_ok=True)
+    adaptive_xml = (
+        '<?xml version="1.0" encoding="utf-8"?>\n'
+        '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
+        '    <background android:drawable="@color/ic_launcher_background" />\n'
+        '    <foreground android:drawable="@mipmap/ic_launcher_foreground" />\n'
+        "</adaptive-icon>\n"
+    )
+    for xml_name in ("ic_launcher.xml", "ic_launcher_round.xml"):
+        xml_path = anydpi_dir / xml_name
+        xml_path.write_text(adaptive_xml, encoding="utf-8")
+        written.append(xml_path)
 
     return written
 

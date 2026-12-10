@@ -132,24 +132,35 @@ def test_export_launcher_icons_creates_all_densities_and_round_mask(tmp_path: Pa
     export_launcher_icons(src, tmp_path)
 
     expected = {
-        "mipmap-mdpi": 48,
-        "mipmap-hdpi": 72,
-        "mipmap-xhdpi": 96,
-        "mipmap-xxhdpi": 144,
-        "mipmap-xxxhdpi": 192,
+        "mipmap-mdpi": (48, 108),
+        "mipmap-hdpi": (72, 162),
+        "mipmap-xhdpi": (96, 216),
+        "mipmap-xxhdpi": (144, 324),
+        "mipmap-xxxhdpi": (192, 432),
     }
-    for folder, size in expected.items():
+    for folder, (size, fg_size) in expected.items():
         square_path = tmp_path / folder / "ic_launcher.png"
         round_path = tmp_path / folder / "ic_launcher_round.png"
+        fg_path = tmp_path / folder / "ic_launcher_foreground.png"
         assert square_path.exists()
         assert round_path.exists()
+        assert fg_path.exists()
 
         sq = Image.open(square_path)
         rd = Image.open(round_path)
+        fg = Image.open(fg_path)
         assert sq.size == (size, size)
         assert rd.size == (size, size)
+        assert fg.size == (fg_size, fg_size)
         assert rd.mode == "RGBA"
-        # Square keeps corners opaque from source; round masks corners to transparent
+        assert fg.mode == "RGBA"
+        # Square keeps corners opaque from source; round and adaptive foreground mask corners to transparent
         assert sq.getpixel((0, 0))[3] == 255
         assert rd.getpixel((0, 0))[3] == 0
         assert rd.getpixel((size // 2, size // 2))[3] == 255
+        assert fg.getpixel((0, 0))[3] == 0
+        assert fg.getpixel((fg_size // 2, fg_size // 2))[3] == 255
+
+    assert (tmp_path / "values" / "colors.xml").exists()
+    assert (tmp_path / "mipmap-anydpi-v26" / "ic_launcher.xml").exists()
+    assert (tmp_path / "mipmap-anydpi-v26" / "ic_launcher_round.xml").exists()

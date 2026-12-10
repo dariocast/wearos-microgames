@@ -28,6 +28,13 @@ LAUNCHER_DENSITIES = {
     "mipmap-xxhdpi": 144,
     "mipmap-xxxhdpi": 192,
 }
+ADAPTIVE_FOREGROUND_DENSITIES = {
+    "mipmap-mdpi": 108,
+    "mipmap-hdpi": 162,
+    "mipmap-xhdpi": 216,
+    "mipmap-xxhdpi": 324,
+    "mipmap-xxxhdpi": 432,
+}
 
 
 def _check_pixel_asset(path: Path, expected_size: int) -> list[str]:
@@ -110,23 +117,31 @@ def audit_project(project_root: Path) -> list[str]:
     for folder, size in LAUNCHER_DENSITIES.items():
         sq = res_dir / folder / "ic_launcher.png"
         rd = res_dir / folder / "ic_launcher_round.png"
-        for p in (sq, rd):
+        fg = res_dir / folder / "ic_launcher_foreground.png"
+        fg_size = ADAPTIVE_FOREGROUND_DENSITIES[folder]
+        for p, expected in ((sq, size), (rd, size), (fg, fg_size)):
             if not p.exists():
                 errors.append(f"Missing mipmap: {p}")
             else:
                 with Image.open(p) as im:
-                    if im.size != (size, size):
-                        errors.append(f"{p}: expected {(size, size)}, got {im.size}")
-        if rd.exists():
-            with Image.open(rd) as im:
-                rgba = im.convert("RGBA")
-                if rgba.getpixel((0, 0))[3] != 0:
-                    errors.append(f"{rd}: corner (0, 0) must be transparent on round icon")
+                    if im.size != (expected, expected):
+                        errors.append(f"{p}: expected {(expected, expected)}, got {im.size}")
+        for transparent_corner_icon in (rd, fg):
+            if transparent_corner_icon.exists():
+                with Image.open(transparent_corner_icon) as im:
+                    rgba = im.convert("RGBA")
+                    if rgba.getpixel((0, 0))[3] != 0:
+                        errors.append(f"{transparent_corner_icon}: corner (0, 0) must be transparent")
 
-    for placeholder in (
-        *sorted((res_dir / "mipmap-anydpi-v26").glob("ic_launcher*.xml")),
-        *sorted((res_dir / "drawable").glob("ic_launcher*.xml")),
+    for required_adaptive in (
+        res_dir / "values" / "colors.xml",
+        res_dir / "mipmap-anydpi-v26" / "ic_launcher.xml",
+        res_dir / "mipmap-anydpi-v26" / "ic_launcher_round.xml",
     ):
+        if not required_adaptive.exists():
+            errors.append(f"Missing adaptive launcher resource: {required_adaptive}")
+
+    for placeholder in sorted((res_dir / "drawable").glob("ic_launcher*.xml")):
         errors.append(f"Leftover launcher placeholder resource found: {placeholder}")
 
     return errors
