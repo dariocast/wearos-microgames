@@ -35,9 +35,13 @@ arcane-dungeon/
 │           ├── ui/                   # Theme OLED, haptics, Canvas PixelSprite, RotaryArcMenu, 6 schermate + Tutorial/Guida
 │           └── tile/                 # DungeonTileService (Wear OS Tile)
 ├── art/raw/                          # Sorgenti pixel art originali ad alta risoluzione (fuori dall'APK)
-├── tools/                            # Script Python/Pillow: process_sprites, craft_remaining_sprites, generate_ui_icons, audit_assets
-└── docs/superpowers/                 # Documento di design e piano di implementazione
+├── tools/                            # Script Python/Pillow: process_sprites, generate_store_assets, audit_assets
+└── docs/
+    ├── store/                        # Materiali Play Store: icona 512x512, feature graphic 1024x500, screenshot 480x480, listing.md
+    └── superpowers/                  # Documento di design e piano di implementazione
 ```
+
+> **Google Play Store & Privacy Policy**: consulta [`docs/store/listing.md`](docs/store/listing.md) per i testi pronti e gli asset grafici, e [`../docs/privacy.html`](../docs/privacy.html) per l'informativa bilingue pronta per GitHub Pages (`/docs`).
 
 ---
 

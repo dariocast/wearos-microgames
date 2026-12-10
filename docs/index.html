@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wear OS Microgames — Dario Castellano</title>
+  <style>
+    :root {
+      --bg: #0A0812;
+      --surface: #141022;
+      --border: #2D2545;
+      --gold: #FFD54F;
+      --text: #F5F2FF;
+      --muted: #B0A8C8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 40px 16px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.6;
+    }
+    main {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+    .card {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 20px;
+    }
+    h1 { margin: 0 0 8px; color: var(--gold); }
+    h2 { margin: 0 0 8px; font-size: 1.25rem; }
+    p { margin: 0 0 12px; color: var(--muted); }
+    a.btn {
+      display: inline-block;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: var(--gold);
+      color: #0A0812;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 0.92rem;
+    }
+    code {
+      background: #1E1833;
+      color: var(--gold);
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="card">
+      <h1>Wear OS Microgames</h1>
+      <p>
+        Raccolta di microgame standalone, offline-first progettati per smartwatch Wear OS
+        da <strong>Dario Castellano</strong>.
+      </p>
+    </div>
+
+    <div class="card">
+      <h2>Arcane Dungeon</h2>
+      <p>
+        RPG tattico a turni e collezione di creature fantasy-medievali in pixel art su nero OLED
+        (<code>xyz.dariocast.arcanedungeon</code>).
+      </p>
+      <a class="btn" href="privacy.html">Privacy Policy (IT / EN)</a>
+    </div>
+  </main>
+</body>
+</html>

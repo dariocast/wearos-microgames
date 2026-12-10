@@ -22,12 +22,16 @@ Ogni sottocartella in questo repository è un **progetto Android/Wear OS indipen
 wearos-microgames/
 ├── .gitignore                 # Regole globali per Gradle, Android, keystore, Python e IDE
 ├── README.md                  # Indice principale del repository e linee guida
+├── docs/                      # Pagina GitHub Pages (index.html e privacy.html bilingue IT/EN)
 └── arcane-dungeon/            # Progetto standalone: Arcane Dungeon (Wear OS)
     ├── README.md              # Guida dedicata al gioco, deploy ADB Wi-Fi e pipeline sprite
+    ├── keystore.properties.example # Template locale (git-ignored) per firma Play Store
     ├── app/                   # Codice Kotlin/Compose, risorse adaptive e asset catalog/sprite
     ├── art/raw/               # Sorgenti pixel art originali
-    ├── tools/                 # Script Python/Pillow per processing e audit asset
-    └── docs/superpowers/      # Design doc e piano di implementazione
+    ├── tools/                 # Script Python/Pillow per processing, store assets e audit
+    └── docs/
+        ├── store/             # Materiale Play Store (icona 512, feature graphic, screenshot 1:1, listing.md)
+        └── superpowers/       # Design doc e piano di implementazione
 ```
 
 ---

@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy Policy — Arcane Dungeon (Wear OS)</title>
+  <style>
+    :root {
+      --bg: #0A0812;
+      --surface: #141022;
+      --border: #2D2545;
+      --gold: #FFD54F;
+      --violet: #B388FF;
+      --text: #F5F2FF;
+      --muted: #B0A8C8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 32px 16px 56px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.65;
+    }
+    main {
+      max-width: 760px;
+      margin: 0 auto;
+    }
+    header {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 24px;
+    }
+    .eyebrow {
+      color: var(--gold);
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin: 0 0 8px;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 1.85rem;
+      line-height: 1.2;
+      color: var(--text);
+    }
+    .meta {
+      color: var(--muted);
+      font-size: 0.92rem;
+      margin: 0 0 16px;
+    }
+    .lang-nav {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .lang-nav a, .back-link {
+      display: inline-block;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #1C1630;
+      color: var(--gold);
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+    .lang-nav a:hover, .back-link:hover {
+      border-color: var(--gold);
+    }
+    section {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 24px;
+    }
+    h2 {
+      margin-top: 0;
+      color: var(--gold);
+      font-size: 1.35rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+    h3 {
+      color: var(--violet);
+      font-size: 1.05rem;
+      margin: 20px 0 6px;
+    }
+    ul {
+      padding-left: 20px;
+      margin: 8px 0;
+    }
+    li { margin: 6px 0; }
+    code {
+      background: #1E1833;
+      color: var(--gold);
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-size: 0.9em;
+    }
+    a { color: var(--gold); }
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.85rem;
+      margin-top: 32px;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">Wear OS Microgames • Dario Castellano</p>
+      <h1>Privacy Policy — Arcane Dungeon</h1>
+      <p class="meta">
+        Applicazione / App: <code>xyz.dariocast.arcanedungeon</code><br>
+        Data di entrata in vigore / Effective date: <strong>2026-12-10</strong>
+      </p>
+      <nav class="lang-nav" aria-label="Language selection">
+        <a href="#italiano">🇮🇹 Italiano</a>
+        <a href="#english">🇬🇧 English</a>
+        <a href="index.html">← Index</a>
+      </nav>
+    </header>
+
+    <section id="italiano" lang="it">
+      <h2>Informativa sulla Privacy (Italiano)</h2>
+      <p>
+        La presente Informativa sulla Privacy descrive come viene gestita la tua privacy nell'applicazione
+        <strong>Arcane Dungeon</strong> (package ID <code>xyz.dariocast.arcanedungeon</code>), parte della
+        raccolta <strong>Wear OS Microgames</strong> sviluppata da <strong>Dario Castellano</strong>.
+      </p>
+
+      <h3>1. Nessuna raccolta né condivisione di dati</h3>
+      <p>
+        <strong>Arcane Dungeon</strong> è progettata per funzionare al <strong>100% offline</strong> direttamente
+        sul tuo smartwatch Wear OS. L'applicazione non richiede né utilizza il permesso di accesso a Internet
+        (<code>android.permission.INTERNET</code>) e non raccoglie, trasmette, vende o condivide alcun dato personale
+        o non personale.
+      </p>
+      <ul>
+        <li>Nessun account, login o registrazione richiesta.</li>
+        <li>Nessun SDK di analytics, telemetria o tracciamento (es. niente Google Analytics, Firebase Analytics o simili).</li>
+        <li>Nessun SDK pubblicitario e nessuna pubblicità nell'app.</li>
+        <li>Nessun sistema di crash reporting remoto o invio automatico di log.</li>
+        <li>Nessun accesso a posizione, contatti, microfono, fotocamera o sensori biometrici/sanitari.</li>
+      </ul>
+
+      <h3>2. Salvataggi locali sul dispositivo</h3>
+      <p>
+        I progressi di gioco (personaggi sbloccati, esperienza, livello, piano del dungeon e stato della run in corso)
+        vengono salvati esclusivamente in locale nella memoria privata dell'applicazione sullo smartwatch tramite
+        <strong>Android Jetpack DataStore</strong>. Tali dati non lasciano mai il dispositivo e vengono eliminati
+        automaticamente disinstallando l'applicazione o cancellandone i dati dalle impostazioni di sistema.
+      </p>
+
+      <h3>3. Permessi di sistema utilizzati</h3>
+      <ul>
+        <li><code>WAKE_LOCK</code>: utilizzato dal servizio Wear OS / Tile per completare brevi operazioni di sistema o mantenere attivo il frame necessario durante l'interazione.</li>
+        <li><code>VIBRATE</code>: utilizzato esclusivamente per fornire feedback aptico alla rotazione della corona e durante gli scontri.</li>
+      </ul>
+
+      <h3>4. Minori e conformità GDPR</h3>
+      <p>
+        Poiché l'applicazione non raccoglie né trasmette alcun dato personale da alcun utente (inclusi i minori),
+        non avviene alcun trattamento su server esterni ai sensi del GDPR o delle normative applicabili sulla tutela
+        dei minori.
+      </p>
+
+      <h3>5. Aggiornamenti e contatti</h3>
+      <p>
+        Eventuali aggiornamenti futuri a questa informativa saranno pubblicati su questa pagina con la nuova data di
+        entrata in vigore. Per domande o richieste:
+        <a href="mailto:dario.castellano@etuitus.it">dario.castellano@etuitus.it</a>.
+      </p>
+    </section>
+
+    <section id="english" lang="en">
+      <h2>Privacy Policy (English)</h2>
+      <p>
+        This Privacy Policy explains how your privacy is handled in <strong>Arcane Dungeon</strong>
+        (package ID <code>xyz.dariocast.arcanedungeon</code>), part of the <strong>Wear OS Microgames</strong>
+        collection developed by <strong>Dario Castellano</strong>.
+      </p>
+
+      <h3>1. Zero Data Collection or Sharing</h3>
+      <p>
+        <strong>Arcane Dungeon</strong> is built to run <strong>100% offline</strong> directly on your Wear OS
+        smartwatch. The application does not request or use the Internet permission
+        (<code>android.permission.INTERNET</code>) and does not collect, transmit, sell, or share any personal or
+        non-personal user data.
+      </p>
+      <ul>
+        <li>No account, sign-in, or registration required.</li>
+        <li>No analytics, telemetry, or tracking SDKs.</li>
+        <li>No advertising SDKs and no ads.</li>
+        <li>No remote crash reporting or automated log uploads.</li>
+        <li>No access to location, contacts, microphone, camera, or health/biometric sensors.</li>
+      </ul>
+
+      <h3>2. Local On-Device Storage</h3>
+      <p>
+        Game progress (unlocked characters, XP, levels, dungeon floor, and active run state) is stored exclusively
+        on your smartwatch in the app's private local storage using <strong>Android Jetpack DataStore</strong>.
+        This data never leaves your device and is permanently removed if you uninstall the app or clear app data
+        in system settings.
+      </p>
+
+      <h3>3. System Permissions Used</h3>
+      <ul>
+        <li><code>WAKE_LOCK</code>: used for Wear OS system / Tile operations and brief screen wake requirements during active play.</li>
+        <li><code>VIBRATE</code>: used solely for tactile haptic feedback on rotary crown scrolling and battle hits.</li>
+      </ul>
+
+      <h3>4. Children's Privacy &amp; GDPR</h3>
+      <p>
+        Because the app collects and transmits zero personal data from anyone (including children), no external data
+        processing occurs under GDPR or applicable children's privacy regulations.
+      </p>
+
+      <h3>5. Changes &amp; Contact</h3>
+      <p>
+        Any updates to this policy will be posted on this page with an updated effective date. For any questions,
+        please contact <a href="mailto:dario.castellano@etuitus.it">dario.castellano@etuitus.it</a>.
+      </p>
+    </section>
+
+    <footer>
+      Wear OS Microgames • Dario Castellano • <a href="index.html">Home</a>
+    </footer>
+  </main>
+</body>
+</html>
