@@ -9,6 +9,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -224,30 +225,32 @@ fun BattleScreen(
         }
     }
 
-    Box(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
             .background(ArcaneColors.OledBlack),
     ) {
+        val compact = maxWidth < 210.dp
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = 12.dp, bottom = 4.dp),
+                .padding(top = 14.dp, bottom = if (compact) 6.dp else 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
             // 1. Enemy HUD + Sprite (Top chord inset for circular bezel safety)
             Column(
                 modifier = Modifier
-                    .padding(horizontal = 38.dp)
-                    .widthIn(max = 136.dp)
+                    .padding(horizontal = if (compact) 44.dp else 42.dp)
+                    .widthIn(max = if (compact) 112.dp else 136.dp)
                     .fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 6.dp),
+                        .padding(horizontal = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.Center,
                 ) {
@@ -332,7 +335,13 @@ fun BattleScreen(
                     } else {
                         null
                     },
-                    modifier = Modifier.size(if (run.enemy.isBoss) 42.dp else 34.dp),
+                    modifier = Modifier.size(
+                        if (compact) {
+                            if (run.enemy.isBoss) 32.dp else 26.dp
+                        } else {
+                            if (run.enemy.isBoss) 40.dp else 32.dp
+                        },
+                    ),
                 )
             }
 
@@ -340,7 +349,7 @@ fun BattleScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp),
+                    .padding(horizontal = if (compact) 14.dp else 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
@@ -351,6 +360,7 @@ fun BattleScreen(
                     playerDef = playerDef,
                     selectedActionIndex = selectedActionIndex,
                     isBossBlockedForSeal = isBossBlockedForSeal,
+                    compact = compact,
                     spriteRepository = spriteRepository,
                     onTapConfirm = { confirmIndex(selectedActionIndex) },
                     modifier = Modifier.weight(1f),
@@ -365,7 +375,7 @@ fun BattleScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp),
+                    .padding(horizontal = if (compact) 22.dp else 20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Row(
@@ -387,7 +397,7 @@ fun BattleScreen(
                         } else {
                             null
                         },
-                        modifier = Modifier.size(34.dp),
+                        modifier = Modifier.size(if (compact) 28.dp else 34.dp),
                     )
 
                     Column(modifier = Modifier.weight(1f)) {
@@ -522,6 +532,7 @@ private fun CenterBattleFeedback(
     playerDef: CharacterDef,
     selectedActionIndex: Int,
     isBossBlockedForSeal: Boolean,
+    compact: Boolean,
     spriteRepository: SpriteRepository,
     onTapConfirm: () -> Unit,
     modifier: Modifier = Modifier,
@@ -560,7 +571,7 @@ private fun CenterBattleFeedback(
 
     Box(
         modifier = modifier
-            .height(32.dp)
+            .height(if (compact) 28.dp else 32.dp)
             .clip(RoundedCornerShape(16.dp))
             .background(ArcaneColors.SurfaceDark.copy(alpha = 0.90f), RoundedCornerShape(16.dp))
             .border(

@@ -6,7 +6,11 @@ Tutte le modifiche rilevanti a **Arcane Dungeon** (`xyz.dariocast.arcanedungeon`
 
 ## [Unreleased] - Target `1.1` (`versionCode 2`)
 
-*Sviluppo su `develop` dopo la release iniziale `v1.0`.*
+### Correzioni
+- **Conformità Google Play *Watch shapes* (display circolari Wear OS)**:
+  - `RotaryArcMenu`: ricalibrate dimensioni (`28dp` su schermi `< 210dp`, `32dp` su schermi più ampi), spaziatura, sollevamento ad arco (`outerLift` `15dp`/`18dp`) e posizione dei badge inferiori (`1dp`) affinché tutti i 4 pulsanti e relativi badge restino interamente dentro il cerchio del display con margine di sicurezza verificato da `RotaryArcLayoutMathTest` (`192dp`–`240dp`).
+  - `BattleScreen`: aumentati gli inset circolari in alto (`P1 ...`), ai lati e in basso, con sprite e barra centrale compatti su smartwatch `< 210dp`.
+  - `AltarScreen`: migrata a `ScreenScaffold` + `ScalingLazyColumn` + `ScrollIndicator` per evitare tagli su display piccoli o con font più grandi.
 
 ---
 

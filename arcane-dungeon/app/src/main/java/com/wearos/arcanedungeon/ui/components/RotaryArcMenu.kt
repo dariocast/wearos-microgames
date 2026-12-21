@@ -42,6 +42,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -64,6 +65,36 @@ private data class ArcActionSlot(
     val badgeText: String? = null,
     val badgeColor: Color = ArcaneColors.TextMuted,
 )
+
+internal data class RotaryArcMetrics(
+    val buttonSizeDp: Float,
+    val iconSizeDp: Float,
+    val itemSpacingDp: Float,
+    val outerLiftDp: Float,
+    val rowBottomPaddingDp: Float,
+    val containerHeightDp: Float,
+)
+
+internal fun computeRotaryArcMetrics(maxWidthDp: Float): RotaryArcMetrics =
+    if (maxWidthDp < 210f) {
+        RotaryArcMetrics(
+            buttonSizeDp = 28f,
+            iconSizeDp = 17f,
+            itemSpacingDp = 5f,
+            outerLiftDp = 15f,
+            rowBottomPaddingDp = 6f,
+            containerHeightDp = 49f,
+        )
+    } else {
+        RotaryArcMetrics(
+            buttonSizeDp = 32f,
+            iconSizeDp = 19f,
+            itemSpacingDp = 6f,
+            outerLiftDp = 18f,
+            rowBottomPaddingDp = 7f,
+            containerHeightDp = 57f,
+        )
+    }
 
 /**
  * Bottom curved rotary-crown action arc for Wear OS battle controls.
@@ -156,7 +187,6 @@ fun RotaryArcMenu(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
-            .height(54.dp)
             .onRotaryScrollEvent { event ->
                 val nextIndex = accumulator.onDelta(event.verticalScrollPixels, currentSelected)
                 if (nextIndex != currentSelected) {
@@ -169,59 +199,71 @@ fun RotaryArcMenu(
             .focusable(),
         contentAlignment = Alignment.BottomCenter,
     ) {
-        val compact = maxWidth < 204.dp
-        val buttonSize = if (compact) 32.dp else 36.dp
-        val itemSpacing = if (compact) 6.dp else 8.dp
-        val outerLift = if (compact) 8.dp else 10.dp
+        val metrics = computeRotaryArcMetrics(maxWidth.value)
+        val buttonSize = metrics.buttonSizeDp.dp
+        val iconSize = metrics.iconSizeDp.dp
+        val itemSpacing = metrics.itemSpacingDp.dp
+        val outerLift = metrics.outerLiftDp.dp
+        val rowBottomPadding = metrics.rowBottomPaddingDp.dp
+        val containerHeight = metrics.containerHeightDp.dp
 
-        // Subtle curved arc guide along the bottom watch bezel
-        Canvas(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(32.dp)
-                .align(Alignment.BottomCenter),
+                .height(containerHeight),
+            contentAlignment = Alignment.BottomCenter,
         ) {
-            val arcPath = Path().apply {
-                moveTo(size.width * 0.16f, size.height * 0.25f)
-                quadraticTo(
-                    size.width * 0.50f,
-                    size.height * 0.92f,
-                    size.width * 0.84f,
-                    size.height * 0.25f,
+            // Subtle curved arc guide along the bottom watch bezel
+            Canvas(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(28.dp)
+                    .padding(bottom = rowBottomPadding)
+                    .align(Alignment.BottomCenter),
+            ) {
+                val arcPath = Path().apply {
+                    moveTo(size.width * 0.24f, size.height * 0.14f)
+                    quadraticTo(
+                        size.width * 0.50f,
+                        size.height * 0.74f,
+                        size.width * 0.76f,
+                        size.height * 0.14f,
+                    )
+                }
+                drawPath(
+                    path = arcPath,
+                    color = ArcaneColors.BorderSubtle.copy(alpha = 0.8f),
+                    style = Stroke(width = 1.5.dp.toPx(), cap = StrokeCap.Round),
                 )
             }
-            drawPath(
-                path = arcPath,
-                color = ArcaneColors.BorderSubtle.copy(alpha = 0.8f),
-                style = Stroke(width = 1.5.dp.toPx(), cap = StrokeCap.Round),
-            )
-        }
 
-        Row(
-            modifier = Modifier.padding(bottom = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(itemSpacing),
-            verticalAlignment = Alignment.Bottom,
-        ) {
-            actions.forEach { slot ->
-                val isSelected = slot.index == currentSelected
-                val yOffset = if (slot.index == 0 || slot.index == 3) -outerLift else 0.dp
-                ArcActionButton(
-                    slot = slot,
-                    isSelected = isSelected,
-                    icon = iconProvider(slot.iconFileName),
-                    modifier = Modifier
-                        .offset(y = yOffset)
-                        .size(buttonSize),
-                    onClick = {
-                        if (!isSelected) {
-                            accumulator.reset()
-                            resolvedHaptics.tickDetent()
-                            onSelectIndex(slot.index)
-                        } else if (slot.enabled) {
-                            onConfirmIndex(slot.index)
-                        }
-                    },
-                )
+            Row(
+                modifier = Modifier.padding(bottom = rowBottomPadding),
+                horizontalArrangement = Arrangement.spacedBy(itemSpacing),
+                verticalAlignment = Alignment.Bottom,
+            ) {
+                actions.forEach { slot ->
+                    val isSelected = slot.index == currentSelected
+                    val yOffset = if (slot.index == 0 || slot.index == 3) -outerLift else 0.dp
+                    ArcActionButton(
+                        slot = slot,
+                        isSelected = isSelected,
+                        icon = iconProvider(slot.iconFileName),
+                        iconSize = iconSize,
+                        modifier = Modifier
+                            .offset(y = yOffset)
+                            .size(buttonSize),
+                        onClick = {
+                            if (!isSelected) {
+                                accumulator.reset()
+                                resolvedHaptics.tickDetent()
+                                onSelectIndex(slot.index)
+                            } else if (slot.enabled) {
+                                onConfirmIndex(slot.index)
+                            }
+                        },
+                    )
+                }
             }
         }
     }
@@ -232,6 +274,7 @@ private fun ArcActionButton(
     slot: ArcActionSlot,
     isSelected: Boolean,
     icon: ImageBitmap,
+    iconSize: Dp,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -281,7 +324,7 @@ private fun ArcActionButton(
         ) {
             Canvas(
                 modifier = Modifier
-                    .size(20.dp)
+                    .size(iconSize)
                     .alpha(contentAlpha),
             ) {
                 val iconSide = size.minDimension.roundToInt().coerceAtLeast(1)
@@ -307,7 +350,7 @@ private fun ArcActionButton(
                 softWrap = false,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .offset(y = 2.dp)
+                    .offset(y = 1.dp)
                     .wrapContentWidth(unbounded = true)
                     .background(
                         color = ArcaneColors.OledBlack.copy(alpha = 0.92f),
